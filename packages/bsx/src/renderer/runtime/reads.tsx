@@ -18,7 +18,9 @@ import type {BlokActionArgument} from './types';
  * Their values carry their status (`queries.<name>.value` is pending until the
  * first answer, failed on an error); the record's own fields never suspend.
  * Variables are reactive: a change in what they read re-runs the query, or
- * re-subscribes the subscription. A refetch (`query.refetch`) keeps showing
+ * re-subscribes the subscription. A query waits (pending, nothing sent) while a
+ * variable its document requires (non-null, no default) is null, and every
+ * query reads again when a task the blok sees finishes. A refetch (`query.refetch`) keeps showing
  * the last answer (stale-while-revalidate) with `refetching` set; a
  * `query.fetch_more` reads the next page, its variables overridden, and
  * appends the page's list at the query's `more` path, `fetching_more` set.
@@ -108,6 +110,30 @@ export const queryProblem = (document: string): string | null => operationProble
 /** Why a declared subscription cannot run, or null: it must be one `subscription`. */
 export const subscriptionProblem = (document: string): string | null => operationProblem(document, 'subscription');
 
+const requiredCache = new Map<string, readonly string[]>();
+
+/**
+ * The variables a query cannot run without: declared non-null with no default.
+ * While one of them is null the query waits (pending) instead of being sent.
+ */
+export const requiredVariables = (document: string): readonly string[] => {
+  const cached = requiredCache.get(document);
+  if (cached) return cached;
+  let required: string[] = [];
+  try {
+    const operation = parse(document).definitions.find(
+      (definition): definition is OperationDefinitionNode => definition.kind === 'OperationDefinition',
+    );
+    required = (operation?.variableDefinitions ?? [])
+      .filter(definition => definition.type.kind === 'NonNullType' && !definition.defaultValue)
+      .map(definition => definition.variable.name.value);
+  } catch {
+    // `queryProblem` says why the document cannot run.
+  }
+  requiredCache.set(document, required);
+  return required;
+};
+
 /** A value as a variable: a structure reference is known to its service by its id. */
 const asVariable = (value: unknown): unknown => {
   if (Array.isArray(value)) return value.map(asVariable);
@@ -185,10 +211,13 @@ const QueryRunner = ({
   query,
   executor,
   register,
+  finished,
 }: {
   query: BlokQuery;
   executor: BlokReadExecutor;
   register: (key: string, controls: BlokQueryControls | null) => void;
+  /** Bumped when a task the blok sees finishes: every query reads again. */
+  finished: number;
 }) => {
   const store = useBlokRuntimeStoreApi();
   const resolved = useResolvedArguments(query.variables ?? null);
@@ -272,6 +301,12 @@ const QueryRunner = ({
       write({...recordRef.current, status: recordRef.current.value === null ? 'pending' : recordRef.current.status});
       return;
     }
+    // A required variable that is still null (nothing selected yet): wait, send nothing.
+    const parsedVariables = JSON.parse(variablesKey) as Record<string, unknown>;
+    if (requiredVariables(query.document).some(name => parsedVariables[name] == null)) {
+      write(IDLE_QUERY);
+      return;
+    }
     const controller = new AbortController();
     const previous = recordRef.current;
     const hasAnswer = previous.status === 'ready' || previous.status === 'stale';
@@ -288,7 +323,7 @@ const QueryRunner = ({
       },
     );
     return () => controller.abort();
-  }, [currentOnly, executor, query.document, query.service, resolved.status, tick, variablesKey, variablesReady, write]);
+  }, [currentOnly, executor, finished, query.document, query.service, resolved.status, tick, variablesKey, variablesReady, write]);
 
   React.useEffect(() => {
     if (!query.poll || query.poll <= 0) return;
@@ -409,6 +444,50 @@ export const pendingReads = (
 };
 
 /** Runs a blok's declared queries and subscriptions inside its runtime, and takes `query.refetch` / `query.fetch_more`. */
+const isTaskRecord = (value: unknown): value is {id: unknown; status: string} =>
+  isPlainRecord(value) && typeof value.status === 'string' && 'done' in value && 'running' in value;
+
+/** Every task record the blok sees, by where it is: its `into` records and each agent's `tasks.<action>`. */
+const taskRecords = (state: {runtimePathValues: Record<string, unknown>; dataModel: unknown}): Map<string, string> => {
+  const found = new Map<string, string>();
+  for (const [path, value] of Object.entries(state.runtimePathValues ?? {})) {
+    if (isTaskRecord(value)) found.set(path, `${String(value.id)}:${value.status}`);
+  }
+  const deps = isPlainRecord(state.dataModel) ? state.dataModel.deps : null;
+  if (isPlainRecord(deps)) {
+    for (const [key, agent] of Object.entries(deps)) {
+      const tasks = isPlainRecord(agent) ? agent.tasks : null;
+      if (!isPlainRecord(tasks)) continue;
+      for (const [action, record] of Object.entries(tasks)) {
+        if (isTaskRecord(record)) found.set(`deps.${key}.tasks.${action}`, `${String(record.id)}:${record.status}`);
+      }
+    }
+  }
+  return found;
+};
+
+/**
+ * A count that goes up whenever a task the blok sees finishes (a run it started,
+ * or the latest run of an agent's action): what it wrote is there to read.
+ */
+const useFinishedTasks = (): number => {
+  const store = useBlokRuntimeStoreApi();
+  const [finished, setFinished] = React.useState(0);
+  React.useEffect(() => {
+    let seen = taskRecords(store.getState());
+    return store.subscribe(() => {
+      const now = taskRecords(store.getState());
+      let done = false;
+      for (const [path, record] of now) {
+        if (record.endsWith(':done') && seen.get(path) !== record) done = true;
+      }
+      seen = now;
+      if (done) setFinished(count => count + 1);
+    });
+  }, [store]);
+  return finished;
+};
+
 export const BlokReads = ({
   queries,
   subscriptions,
@@ -419,6 +498,7 @@ export const BlokReads = ({
   executor: BlokReadExecutor;
 }) => {
   const store = useBlokRuntimeStoreApi();
+  const finished = useFinishedTasks();
   const controls = React.useRef(new Map<string, BlokQueryControls>());
   const register = React.useCallback((key: string, control: BlokQueryControls | null) => {
     if (control) controls.current.set(key, control);
@@ -438,7 +518,7 @@ export const BlokReads = ({
   return (
     <>
       {queries.map(query => (
-        <QueryRunner key={query.key} query={query} executor={executor} register={register} />
+        <QueryRunner key={query.key} query={query} executor={executor} register={register} finished={finished} />
       ))}
       {subscriptions.map(subscription => (
         <SubscriptionRunner key={subscription.key} subscription={subscription} executor={executor} />

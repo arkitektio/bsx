@@ -458,6 +458,33 @@ const copyToClipboard = (value: unknown): void => {
  *
  * While the blok shows the past, no command runs.
  */
+/**
+ * A call's arguments with the ones it leaves out taken from the locals in scope
+ * that borrow them (`<local like="self.move.to" />`): a local made for an
+ * argument fills it unless the call says otherwise. A local still null fills nothing.
+ */
+const withLikedArguments = (
+  dependency: string,
+  operation: string,
+  given: Record<string, unknown>,
+  context: BlokResolutionContext,
+): Record<string, unknown> => {
+  const likes = context.likes;
+  if (!likes) return given;
+  const prefixes = dependency === 'self' ? [`self.${operation}.`, `deps.self.${operation}.`] : [`deps.${dependency}.${operation}.`];
+  let filled: Record<string, unknown> | null = null;
+  for (const [like, local] of Object.entries(likes)) {
+    const prefix = prefixes.find(candidate => like.startsWith(candidate));
+    if (!prefix) continue;
+    const argument = like.slice(prefix.length);
+    if (!argument || argument.includes('.') || given[argument] !== undefined) continue;
+    const value = context.readPath(local);
+    if (value === undefined || value === null) continue;
+    filled = {...(filled ?? given), [argument]: value};
+  }
+  return filled ?? given;
+};
+
 const runActionCall = (
   actionCall: BlokActionCall,
   context: BlokResolutionContext,
@@ -472,7 +499,7 @@ const runActionCall = (
     const action: BlokResolvedAgentCall = {
       dependency: actionCall.call.dependency,
       operation: actionCall.call.operation,
-      arguments: resolvedArguments.value,
+      arguments: withLikedArguments(actionCall.call.dependency, actionCall.call.operation, resolvedArguments.value, context),
       ...(actionCall.call.given ? {given: actionCall.call.given} : {}),
     };
     if (context.travelling) {
@@ -485,7 +512,7 @@ const runActionCall = (
     }
     // A named call's record starts over before the host is asked, so no step
     // the host reports can arrive ahead of it.
-    const binding = actionCall.into ? context.bindTask?.(actionCall.into, resolvedArguments.value) : undefined;
+    const binding = actionCall.into ? context.bindTask?.(actionCall.into, action.arguments) : undefined;
     // The value is the host's pending handle (a promise), if it returned one.
     const pending = binding
       ? context.dispatchAction(action, component, binding.observe)

@@ -18,7 +18,7 @@ describe('coverage', () => {
   it('implements every pure vocabulary function, and nothing else', () => {
     const declared = [...loadVocabulary().functions.values()].filter(fn => !fn.effect).map(fn => fn.name).sort();
     expect([...v2Functions.keys()].sort()).toEqual(declared);
-    expect(declared).toHaveLength(117);
+    expect(declared).toHaveLength(118);
     expect(undeclaredImplementations()).toEqual([]);
   });
 
@@ -133,6 +133,8 @@ describe('the null table', () => {
     ['obj.entries', {value: null}, []],
     ['val.is_null', {value: null}, true],
     ['val.is_set', {value: null}, false],
+    ['val.ref', {object: null, identifier: '@mikro/scene'}, null],
+    ['val.ref', {object: 7, identifier: null}, null],
     ['val.is_empty', {value: null}, true],
     ['val.type', {value: null}, 'null'],
     ['val.to_string', {value: null}, ''],
@@ -350,5 +352,11 @@ describe('filtering, joining and moments', () => {
     expect(call('time.add', {value: '2026-01-01T00:00:00Z', seconds: 90})).toBe('2026-01-01T00:01:30.000Z');
     expect(call('time.before', {a: '2026-01-01T00:00:00Z', b: '2026-01-02T00:00:00Z'})).toBe(true);
     expect(call('time.after', {a: '2026-01-01T00:00:00Z', b: '2026-01-02T00:00:00Z'})).toBe(false);
+  });
+});
+
+describe('val.ref', () => {
+  it('makes a structure reference, the id as a string', () => {
+    expect(call('val.ref', {object: 7, identifier: '@mikro/scene'})).toEqual({object: '7', __identifier: '@mikro/scene'});
   });
 });

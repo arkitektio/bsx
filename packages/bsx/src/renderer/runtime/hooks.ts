@@ -191,6 +191,7 @@ const createLiveResolutionContext = (
   scope: BlokScope,
 ): BlokResolutionContext => ({
   readPath: path => readScopedPath(store.getState().dataModel, path, scope),
+  likes: scope.likes,
   statusOf: path => scopedStatus(store.getState(), path, scope),
   resolvePath: path => resolveScopedPath(path, scope),
   refetchQuery: name => store.getState().refetchQuery?.(name),
@@ -733,6 +734,23 @@ export const useResolvedProp = (
     if (!prop) return {ok: true, value: undefined};
     return resolvePropValue(prop, schema, createSnapshotResolutionContext(store, scope, snapshot));
   }, [prop, schema, scope, snapshot, store]);
+};
+
+const LET_SCHEMA = z.unknown();
+
+/**
+ * A `<let>`'s value: its stored prop resolved as a value, subscribed to what
+ * it reads. Re-renders when one of those changes.
+ */
+export const useResolvedLetValue = (prop: BlokComponentProp | undefined): BlokResolved => {
+  const store = useBlokRuntimeStoreApi();
+  const scope = useBlokScope();
+  const dependencies = getCachedDependencies(prop, LET_SCHEMA);
+  const snapshot = usePathSnapshot(dependencies.paths);
+  return React.useMemo(
+    () => resolvePropValue(prop, LET_SCHEMA, createSnapshotResolutionContext(store, scope, snapshot)),
+    [prop, scope, snapshot, store],
+  );
 };
 
 /**

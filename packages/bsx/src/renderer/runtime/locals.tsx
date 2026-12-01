@@ -2,8 +2,9 @@ import * as React from 'react';
 import {runtimeIdOf, nodeOfRuntimeId} from '../../bsx/declared';
 
 export {runtimeIdOf, nodeOfRuntimeId};
+import {useResolvedLetValue} from './hooks';
 import {BlokScopeProvider} from './scope';
-import type {BlokComponentNode} from './types';
+import type {BlokComponentNode, BlokComponentProp} from './types';
 import {splitPathSegments} from './utils';
 
 /**
@@ -68,38 +69,75 @@ export const BlokItemKeysBridge = ({keys, children}: {keys: readonly string[]; c
 );
 
 /** A `<local>` child as the renderer provides it: its node, the name it is read by, and its default. */
-export type BlokLocalDeclaration = {node: string; name: string; default: unknown};
+export type BlokLocalDeclaration = {node: string; name: string; default: unknown; like?: string};
 
-/** The `<local>` children of `node`, each with its name and default (a literal); one without a name is skipped. */
-export const localChildren = (node: BlokComponentNode): BlokLocalDeclaration[] =>
-  (node.children ?? []).flatMap(child => {
-    if (child.component !== 'local') return [];
+/** A `<let>` child as the renderer provides it: its node, the name it is read by, and its value's prop. */
+export type BlokLetDeclaration = {node: string; name: string; let: BlokComponentProp};
+
+/** A node's `<local>` and `<let>` children, in order. */
+export type BlokDeclaration = BlokLocalDeclaration | BlokLetDeclaration;
+
+const isLet = (declaration: BlokDeclaration): declaration is BlokLetDeclaration => 'let' in declaration;
+
+/**
+ * The `<local>` children of `node`, each with its name and default (a literal), and its `<let>`
+ * children, each with the prop of its value; one without a name is skipped.
+ */
+export const localChildren = (node: BlokComponentNode): BlokDeclaration[] =>
+  (node.children ?? []).flatMap((child): BlokDeclaration[] => {
+    if (child.component !== 'local' && child.component !== 'let') return [];
     const name = child.props?.find(prop => prop.key === 'name');
     const declared = name?.declares_value ?? (typeof name?.static_value === 'string' ? name.static_value : null);
     if (!declared) return [];
+    if (child.component === 'let') {
+      const value = child.props?.find(prop => prop.key === 'value');
+      return value ? [{node: child.id, name: declared, let: value}] : [];
+    }
     const fallback = child.props?.find(prop => prop.key === 'default')?.static_value;
-    return [{node: child.id, name: declared, default: fallback ?? null}];
+    const like = child.props?.find(prop => prop.key === 'like')?.static_value;
+    return [{node: child.id, name: declared, default: fallback ?? null, ...(typeof like === 'string' ? {like} : {})}];
   });
+
+/** One `<let>`: its value, recomputed as what it reads changes, in scope for `children` (read only). */
+const BlokLetValue = ({declaration, children}: {declaration: BlokLetDeclaration; children: React.ReactNode}) => {
+  const resolved = useResolvedLetValue(declaration.let);
+  const value = resolved.ok ? (resolved.value ?? null) : null;
+  const values = React.useMemo(() => ({[declaration.name]: value}), [declaration.name, value]);
+  return <BlokScopeProvider values={values}>{children}</BlokScopeProvider>;
+};
 
 /**
  * Provides a node's locals to its children: each name aliased to the path of
  * its value here (in this foreach item), reading its default until written.
  */
-export const BlokLocalsScope = ({locals, children}: {locals: readonly BlokLocalDeclaration[]; children: React.ReactNode}) => {
+export const BlokLocalsScope = ({locals: declarations, children}: {locals: readonly BlokDeclaration[]; children: React.ReactNode}) => {
   const keys = useBlokItemKeys();
-  const {aliases, defaults} = React.useMemo(() => {
+  const lets = React.useMemo(() => declarations.filter(isLet), [declarations]);
+  const {aliases, defaults, likes} = React.useMemo(() => {
     const aliases: Record<string, string> = {};
     const defaults: Record<string, unknown> = {};
-    for (const local of locals) {
+    const likes: Record<string, string> = {};
+    for (const local of declarations) {
+      if (isLet(local)) continue;
+      if (local.like) likes[local.like] = local.name;
       const path = localValuePath(runtimeIdOf(local.node, keys));
       aliases[local.name] = path;
       defaults[path] = local.default;
     }
-    return {aliases, defaults};
-  }, [keys, locals]);
+    return {aliases, defaults, likes: Object.keys(likes).length ? likes : undefined};
+  }, [keys, declarations]);
+  // Each let in scope of the ones after it: the first outermost.
+  const inner = lets.reduceRight<React.ReactNode>(
+    (content, declaration) => (
+      <BlokLetValue key={declaration.node} declaration={declaration}>
+        {content}
+      </BlokLetValue>
+    ),
+    children,
+  );
   return (
-    <BlokScopeProvider aliases={aliases} defaults={defaults}>
-      {children}
+    <BlokScopeProvider aliases={aliases} defaults={defaults} likes={likes}>
+      {inner}
     </BlokScopeProvider>
   );
 };

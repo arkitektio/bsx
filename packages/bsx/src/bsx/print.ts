@@ -58,8 +58,18 @@ const OR = 3;
 const AND = 4;
 const EQUALITY = 5;
 const RELATION = 6;
-const NOT = 7;
-const ATOM = 8;
+const ADDITIVE = 7;
+const MULTIPLICATIVE = 8;
+const NOT = 9;
+const ATOM = 10;
+/** The `math.*` calls an infix operator spells: own precedence and symbol. */
+const ARITHMETIC: Readonly<Record<string, readonly [number, string]>> = {
+  'math.add': [ADDITIVE, '+'],
+  'math.sub': [ADDITIVE, '-'],
+  'math.mul': [MULTIPLICATIVE, '*'],
+  'math.div': [MULTIPLICATIVE, '/'],
+  'math.mod': [MULTIPLICATIVE, '%'],
+};
 /** The variadic `logic.*` calls an operator spells: own precedence and joiner. */
 const LOGICAL: Readonly<Record<string, readonly [number, string]>> = {
   'logic.all': [AND, ' && '],
@@ -260,7 +270,7 @@ class Printer {
       if (node.component === FOREACH_COMPONENT && (key === FOREACH_LET_PROP || key === FOREACH_INDEX_PROP) && prop.static_value === prop.declares_value) {
         return `${key}=${quoted(prop.declares_value)}`;
       }
-      if (node.component === 'local' && key === 'name' && prop.static_value === prop.declares_value) {
+      if ((node.component === 'local' || node.component === 'let') && key === 'name' && prop.static_value === prop.declares_value) {
         return `${key}=${quoted(prop.declares_value)}`;
       }
       return refuse(`<${node.component}> (${node.id}): ${key} declares '${prop.declares_value}', which BSX cannot spell`);
@@ -375,9 +385,20 @@ class Printer {
     const get = (key: string): BlokActionArgument => byKey.get(key) ?? {};
     const sameKeys = (expected: string[]) => keys.length === expected.length && keys.every((key, index) => key === expected[index]);
     const {operation} = call;
+    if (operation in ARITHMETIC && sameKeys(['a', 'b'])) {
+      const [own, symbol] = ARITHMETIC[operation];
+      // Left-associative: a right operand of the same level keeps its parentheses.
+      return [`${this.argument(get('a'), own)} ${symbol} ${this.argument(get('b'), own + 1)}`, own];
+    }
+    if (operation === 'math.neg' && sameKeys(['a'])) {
+      const operand = get('a');
+      // -5 reads back as the literal: a negated number keeps its parentheses.
+      if (typeof operand.value_literal === 'number') return [`-(${this.argument(operand, 0)})`, NOT];
+      return [`-${this.argument(operand, NOT)}`, NOT];
+    }
     if (operation in COMPARISONS && sameKeys(['a', 'b'])) {
       const equality = operation === 'cmp.eq' || operation === 'cmp.ne';
-      const needed = equality ? RELATION + 1 : NOT;
+      const needed = equality ? RELATION + 1 : ADDITIVE;
       return [`${this.argument(get('a'), needed)} ${COMPARISONS[operation]} ${this.argument(get('b'), needed)}`, equality ? EQUALITY : RELATION];
     }
     const logical = LOGICAL[operation];

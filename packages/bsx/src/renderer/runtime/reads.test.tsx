@@ -3,7 +3,9 @@ import {act, cleanup, render, screen} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import BlokRenderer from '../BlokRenderer';
 import {parseBsx} from '../../bsx/parse';
-import {mergePage, pendingReads, queryProblem, readsThen, subscriptionProblem, type BlokQuery, type BlokReadExecutor, type BlokReadSink, type BlokSubscription} from './reads';
+import {BlokReads, mergePage, pendingReads, queryProblem, readsThen, subscriptionProblem, type BlokQuery, type BlokReadExecutor, type BlokReadSink, type BlokSubscription} from './reads';
+import {BlokRuntimeProvider, createBlokRuntimeStore} from '.';
+import {invokeBlokFunction} from '../functions/v2/handler';
 import {testCatalog} from '../bloks/testing';
 
 /**
@@ -274,5 +276,41 @@ describe('declared subscriptions', () => {
     await act(async () => calls[0].deferred.resolve({kind: 'docked'}));
     expect(screen.queryByText('docked')).not.toBeNull();
     expect(screen.queryByText('ready')).not.toBeNull();
+  });
+});
+
+describe('a query waits and reads again', () => {
+  const mount = (initialDataModel: Record<string, unknown>) => {
+    const {calls, run} = executor();
+    const store = createBlokRuntimeStore({initialDataModel, invokeFunction: invokeBlokFunction});
+    render(
+      <BlokRuntimeProvider store={store}>
+        <BlokReads queries={[positions]} subscriptions={[]} executor={run} />
+      </BlokRuntimeProvider>,
+    );
+    return {calls, store};
+  };
+
+  it('sends nothing while a required variable is null, and runs once it is set', async () => {
+    const {calls, store} = mount({args: {slide: null}});
+    await flush();
+    expect(calls).toHaveLength(0);
+    act(() => store.getState().setRuntimeValue('args.slide', 's1'));
+    await flush();
+    expect(calls.map(call => call.variables)).toEqual([{slide: 's1'}]);
+  });
+
+  it('reads again when a task the blok sees finishes', async () => {
+    const running = {id: '1', status: 'running', done: false, running: true};
+    const {calls, store} = mount({args: {slide: 's1'}, deps: {self: {tasks: {segment: running}}}});
+    await flush();
+    expect(calls).toHaveLength(1);
+    await act(async () => calls[0].deferred.resolve({positions: [{name: 'a'}]}));
+    act(() => store.getState().setRuntimeValue('deps.self.tasks.segment.progress', 50));
+    await flush();
+    expect(calls).toHaveLength(1);
+    act(() => store.getState().setRuntimeValue('deps.self.tasks.segment', {...running, status: 'done', done: true, running: false}));
+    await flush();
+    expect(calls).toHaveLength(2);
   });
 });

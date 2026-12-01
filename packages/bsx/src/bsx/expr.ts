@@ -13,8 +13,10 @@ import {BsxSyntaxError} from './source';
  *     or         := and ('||' and)*
  *     and        := equality ('&&' equality)*
  *     equality   := relation (('==' | '!=') relation)?
- *     relation   := unary (('>' | '>=' | '<' | '<=') unary)?
- *     unary      := '!' unary | '-' number | primary
+ *     relation   := additive (('>' | '>=' | '<' | '<=') additive)?
+ *     additive   := multiplicative (('+' | '-') multiplicative)*
+ *     multiplicative := unary (('*' | '/' | '%') unary)*
+ *     unary      := '!' unary | '-' number | '-' unary | primary
  *     primary    := literal | path | call | list | object | '(' expression ')'
  *     path       := name ('.' name)*
  *     call       := path '(' (argument (',' argument)* ','?)? ')'
@@ -44,6 +46,10 @@ export type CallExpr = {
 };
 export type NotExpr = {type: 'not'; operand: Expr; offset: number};
 export type CompareExpr = {type: 'compare'; operator: string; left: Expr; right: Expr; offset: number};
+/** `a + b`, `a * b`, ...: a math call over two operands, left-associative. */
+export type ArithmeticExpr = {type: 'arithmetic'; operator: string; left: Expr; right: Expr; offset: number};
+/** `-a` of anything but a number literal. */
+export type NegateExpr = {type: 'negate'; operand: Expr; offset: number};
 /** `a && b && c`, `a || b` or `a ?? b`: one operator over every operand (a parenthesized group stays one operand). */
 export type LogicalOperator = '&&' | '||' | '??';
 export type LogicalExpr = {type: 'logical'; operator: LogicalOperator; operands: Expr[]; offset: number};
@@ -58,6 +64,8 @@ export type Expr =
   | CallExpr
   | NotExpr
   | CompareExpr
+  | ArithmeticExpr
+  | NegateExpr
   | LogicalExpr
   | TernaryExpr
   | IntoExpr;
@@ -123,7 +131,8 @@ const OPERATORS = [
 const ESCAPES: Readonly<Record<string, string>> = {
   '\\': '\\', '"': '"', "'": "'", n: '\n', t: '\t', r: '\r', '/': '/', b: '\b', f: '\f',
 };
-const ARITHMETIC: Readonly<Record<string, string>> = {'+': 'add', '-': 'sub', '*': 'mul', '/': 'div', '%': 'mod', '**': 'pow'};
+/** Operators refused, with the math function to call instead. */
+const ARITHMETIC: Readonly<Record<string, string>> = {'**': 'pow'};
 const NOT_THE_LANGUAGE = new Set(['undefined', 'function', 'new', 'await', 'async', 'typeof', 'this', 'let', 'const', 'var']);
 
 const isNameStart = (char: string): boolean => /^[A-Za-z_]$/.test(char);
@@ -392,12 +401,32 @@ class Parser {
   }
 
   private relation(): Expr {
-    const left = this.unary();
+    const left = this.additive();
     if (!this.isOp('>', '>=', '<', '<=')) return left;
     const operator = this.advance();
-    const right = this.unary();
+    const right = this.additive();
     if (this.isOp('>', '>=', '<', '<=')) throw this.fail('expr.chained_comparison');
     return {type: 'compare', operator: operator.value, left, right, offset: operator.offset};
+  }
+
+  private additive(): Expr {
+    let left = this.multiplicative();
+    while (this.isOp('+', '-')) {
+      const operator = this.advance();
+      const right = this.multiplicative();
+      left = {type: 'arithmetic', operator: operator.value, left, right, offset: operator.offset};
+    }
+    return left;
+  }
+
+  private multiplicative(): Expr {
+    let left = this.unary();
+    while (this.isOp('*', '/', '%')) {
+      const operator = this.advance();
+      const right = this.unary();
+      left = {type: 'arithmetic', operator: operator.value, left, right, offset: operator.offset};
+    }
+    return left;
   }
 
   private unary(): Expr {
@@ -407,7 +436,7 @@ class Parser {
     }
     if (this.isOp('-')) {
       const offset = this.advance().offset;
-      if (this.token.kind !== 'number') throw this.fail('expr.arithmetic', offset, {operator: '-', function: 'neg'});
+      if (this.token.kind !== 'number') return {type: 'negate', operand: this.unary(), offset};
       const number = this.advance();
       return {type: 'literal', value: -(number.literal as number), offset};
     }
@@ -565,8 +594,10 @@ export const childrenOf = (expression: Expr): Expr[] => {
     case 'object':
       return expression.entries.map(([, value]) => value);
     case 'not':
+    case 'negate':
       return [expression.operand];
     case 'compare':
+    case 'arithmetic':
       return [expression.left, expression.right];
     case 'logical':
       return expression.operands;

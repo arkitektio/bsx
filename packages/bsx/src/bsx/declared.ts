@@ -22,6 +22,8 @@ import {portIsValid} from './infer';
 
 export const BLOK_COMPONENT = 'Blok';
 export const LOCAL_COMPONENT = 'local';
+/** `<let name value>`: a read-only name for an expression's value. */
+export const LET_COMPONENT = 'let';
 export const QUERY_COMPONENT = 'query';
 export const SUBSCRIPTION_COMPONENT = 'subscription';
 export const VAR_COMPONENT = 'var';
@@ -31,6 +33,7 @@ export const LOGO_COMPONENT = 'logo';
 /** The components that declare what a blok owns and draw nothing. */
 export const DECLARATION_COMPONENTS: ReadonlySet<string> = new Set([
   LOCAL_COMPONENT,
+  LET_COMPONENT,
   QUERY_COMPONENT,
   SUBSCRIPTION_COMPONENT,
   VAR_COMPONENT,
@@ -230,6 +233,27 @@ export const localProblem = (node: BlokComponentNode): BlokFinding | null => {
   if (node.children?.length) return problem('children', 'are not elements: a local holds nothing');
   const wrong = localFieldsProblem(localFields(node, declared));
   if (wrong !== null) return problem('its port', `is no valid port (${wrong})`);
+  return null;
+};
+
+/** The name a `<let>` declares, or null when it has none. */
+export const letName = (node: BlokComponentNode): string | null => (node.component === LET_COMPONENT ? localName(node) : null);
+
+/** The `value` of a `<let>`: the expression its name reads. */
+export const letValue = (node: BlokComponentNode): BlokComponentProp | null =>
+  node.component === LET_COMPONENT ? (node.props ?? []).find(prop => prop.key === VALUE_PROP) ?? null : null;
+
+/** Why a `<let>` names nothing readable, or null: `let.attribute`. */
+export const letProblem = (node: BlokComponentNode): BlokFinding | null => {
+  const declared = letName(node);
+  const name = declared ?? '?';
+  const problem = (key: string, text: string) => finding('let.attribute', {name, key, problem: text}, {nodeId: node.id});
+  if (declared === null) return problem('name', 'is missing: write name="x"');
+  for (const prop of node.props ?? []) {
+    if (prop.key !== NAME_PROP && prop.key !== VALUE_PROP) return problem(prop.key, 'is no attribute of a let (name, value)');
+  }
+  if (letValue(node) === null) return problem('value', 'is missing: write value={...}');
+  if (node.children?.length) return problem('children', 'are not elements: a let holds nothing');
   return null;
 };
 

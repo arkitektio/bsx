@@ -2,7 +2,7 @@ import {bindingWrites} from '../spec/ports';
 import type {BlokActionArgument, BlokAgentCall, BlokComponentNode, BlokComponentProp} from '../renderer/runtime/types';
 import type {BlokView} from '../spec/catalogs';
 import {LOCAL_ANY_KIND} from '../spec/vocabulary';
-import {declaredLocal, iterWithParents, LOCAL_COMPONENT, localLike, NAME_PROP} from './declared';
+import {declaredLocal, iterWithParents, letName, LOCAL_COMPONENT, localLike, NAME_PROP} from './declared';
 import type {BlokPortMatch, BlokScopeDependency, BlokScopeLocal, BlokScopeLocalPort, ResolvedBlokLocal} from './references';
 
 /**
@@ -268,10 +268,12 @@ class Uses {
     if (declared !== null) inner.set(declared, null);
     if (index !== null) inner.set(index, null);
     for (const prop of node.props ?? []) this.prop(prop, declared !== null && prop.key === FOREACH_ITEMS ? scope : inner);
-    // Every local of a node is in scope in all of its children.
+    // Every local and let of a node is in scope in all of its children (a let's kind is never inferred).
     for (const child of node.children ?? []) {
       const name = localDeclared(child);
       if (name !== null) inner.set(name, child.id);
+      const named = letName(child);
+      if (named !== null) inner.set(named, null);
     }
     for (const child of node.children ?? []) this.node(child, inner);
   }

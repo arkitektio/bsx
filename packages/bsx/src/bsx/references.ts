@@ -38,9 +38,13 @@ import {
   isDeclaration,
   iterWithParents,
   LIKE_PROP,
+  LET_COMPONENT,
   LOCAL_COMPONENT,
   LOGO_COMPONENT,
   blokLogoTree,
+  letName,
+  letProblem,
+  letValue,
   localName,
   localProblem,
   QUERY_COMPONENT,
@@ -722,6 +726,10 @@ class Checker {
       if (node.component === VAR_COMPONENT && (parent === null || (parent.component !== QUERY_COMPONENT && parent.component !== SUBSCRIPTION_COMPONENT))) {
         this.add('query.declaration', node.id, {component: 'var', problem: 'belongs inside a <query> or <subscription>'});
       }
+      if (node.component === LET_COMPONENT) {
+        this.checkLetPosition(node, parent);
+        continue;
+      }
       if (node.component !== LOCAL_COMPONENT) continue;
       const name = localName(node) ?? '?';
       const problem = localProblem(node);
@@ -736,7 +744,9 @@ class Checker {
         continue;
       }
       const siblings = parent.children ?? [];
-      const other = siblings.slice(0, siblings.indexOf(node)).find(sibling => sibling.component !== LOCAL_COMPONENT);
+      const other = siblings
+        .slice(0, siblings.indexOf(node))
+        .find(sibling => sibling.component !== LOCAL_COMPONENT && sibling.component !== LET_COMPONENT);
       if (other) {
         const shown = other.component === TEXT_NODE ? 'text' : `<${other.component}>`;
         this.add('local.position', node.id, {name, problem: `comes after ${shown} (${other.id}); locals come first among their parent's children`});
@@ -1002,16 +1012,27 @@ class Checker {
       this.walkProp(node, prop, propScope, inError);
     }
     const inSlot = inError || (node.component === ERROR_SLOT && ancestors.length > 0 && ancestors[ancestors.length - 1].component === SUSPENSE);
-    // Every local of a node is bound before any of its children is walked, in order: a second local of one name sees the first.
+    // Every local and let of a node is bound before any of its children is walked, in order: a
+    // second local of one name sees the first, and a let reads what is declared above it only.
     const children = node.children ?? [];
     for (const child of children) {
       const name = localDeclared(child);
-      if (name !== null) inner.set(name, this.bindLocal(name, child, new Map(inner)));
+      if (name !== null) {
+        inner.set(name, this.bindLocal(name, child, new Map(inner)));
+        continue;
+      }
+      const named = letName(child);
+      if (named !== null) {
+        const value = letValue(child);
+        if (value) this.walkProp(child, value, new Map(inner), inSlot);
+        inner.set(named, this.bindValue(named, child, new Map(inner)));
+      }
     }
     for (const child of children) {
       // A blok's own <logo> draws nothing in it and reads nothing: it is checked as a logo blok
-      // of its own (`blokLogoTree`), never as part of the blok it stands for.
-      if (child.component === LOGO_COMPONENT) continue;
+      // of its own (`blokLogoTree`), never as part of the blok it stands for. A let's value was
+      // walked where it is declared.
+      if (child.component === LOGO_COMPONENT || child.component === LET_COMPONENT) continue;
       this.walkNode(child, inner, [...ancestors, node], inSlot);
     }
   }
@@ -1477,6 +1498,47 @@ class Checker {
     }
     if (resolved.kind == null || resolved.kind === 'LIST') return openMatch(name);
     this.add('path.unknown', where.node.id, {path, detail: `${FOREACH_ITEMS} of a foreach reads a list, not this ${resolved.kind.toLowerCase()}`}, FOREACH_ITEMS);
+    return openMatch(name);
+  }
+
+  /** A `<let>`'s own attributes and where it stands, as a `<local>`'s. */
+  private checkLetPosition(node: BlokComponentNode, parent: BlokComponentNode | null): void {
+    const problem = letProblem(node);
+    if (problem !== null) {
+      this.findings.push(problem);
+      return;
+    }
+    const name = letName(node) ?? '?';
+    if (parent === null) {
+      this.add('let.position', node.id, {name, problem: "is a blok's root; a blok is a <Blok>"});
+      return;
+    }
+    const siblings = parent.children ?? [];
+    const other = siblings
+      .slice(0, siblings.indexOf(node))
+      .find(sibling => sibling.component !== LOCAL_COMPONENT && sibling.component !== LET_COMPONENT);
+    if (other) {
+      const shown = other.component === TEXT_NODE ? 'text' : `<${other.component}>`;
+      this.add('let.position', node.id, {
+        name,
+        problem: `comes after ${shown} (${other.id}); lets come first among their parent's children, with the locals`,
+      });
+    }
+    if ([QUERY_COMPONENT, SUBSCRIPTION_COMPONENT, LOCAL_COMPONENT, LET_COMPONENT, VAR_COMPONENT].includes(parent.component)) {
+      this.add('let.position', node.id, {name, problem: `is inside <${parent.component}>, which declares, and draws nothing`});
+    } else if (this.view) {
+      const spec = this.view.components.get(parent.component);
+      if (spec && !spec.acceptsChildren) this.add('let.position', node.id, {name, problem: `is inside <${parent.component}>, which takes no children`});
+    }
+  }
+
+  private bindValue(name: string, node: BlokComponentNode, scope: Scope): Binding {
+    if (this.vocabulary.reserved.has(name)) {
+      this.add('roots.reserved', node.id, {name});
+    } else if (scope.has(name)) {
+      this.add('roots.shadow', node.id, {name, first: bindingWhat(name, scope.get(name), this.into), second: `the let ${node.id}`});
+    }
+    // Its shape is the expression's: open, every path below it read as written.
     return openMatch(name);
   }
 

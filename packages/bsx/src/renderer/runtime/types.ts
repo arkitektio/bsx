@@ -210,6 +210,12 @@ export type BlokScope = {
    * alias' absolute path: a `<local>`'s default (`runtime/locals`).
    */
   defaults?: Readonly<Record<string, unknown>>;
+  /**
+   * The locals that borrow an action's argument, by what they borrow
+   * (`self.move.to` → the local's name): a call that leaves the argument out
+   * gets the local's value (`runActionCall`).
+   */
+  likes?: Readonly<Record<string, string>>;
 };
 
 /**
@@ -222,6 +228,8 @@ export type BlokScope = {
  */
 export type BlokResolutionContext = {
   readPath: (path: string) => unknown;
+  /** The locals in scope that borrow an action's argument, by what they borrow (`BlokScope.likes`). */
+  likes?: Readonly<Record<string, string>>;
   /** The status of the source a path reads (agent state, a query's value, ...); ready when none is known. */
   statusOf?: (path: string) => BlokSourceStatus;
   /** Re-reads a declared query (`query.refetch`). */

@@ -284,9 +284,9 @@ export const chromeSchema = z
   );
 
 const BLOK_COMPONENT = 'Blok';
-const DECLARATIONS: ReadonlySet<string> = new Set(['local', 'query', 'subscription', 'var', 'dependencies', 'logo']);
+const DECLARATIONS: ReadonlySet<string> = new Set(['local', 'let', 'query', 'subscription', 'var', 'dependencies', 'logo']);
 
-/** The children of a node that draw: its declarations (`local`, `query`, `subscription`, `var`, `dependencies`, `logo`) left out. */
+/** The children of a node that draw: its declarations (`local`, `let`, `query`, `subscription`, `var`, `dependencies`, `logo`) left out. */
 export const drawnChildren = (component: BlokComponentNode): BlokComponentNode[] =>
   (component.children ?? []).filter(child => !DECLARATIONS.has(child.component));
 
@@ -344,6 +344,21 @@ export const Local = declaration(
       like: z.string().optional().describe("Take the port of an action's argument: self.<action>.<arg> or deps.<key>.<action>.<arg>."),
     })
     .describe("Declares a local: form state controls write through bind, read bare in its parent's subtree; inside a foreach, one per item. It comes first among its parent's children and draws nothing."),
+);
+
+/** `<let name value>`: draws nothing; its parent provides its value to its children (`runtime/locals`). */
+export const Let = declaration(
+  'let',
+  z
+    .object({
+      name: z.string().describe('The name the subtree reads it by, bare (never a reserved root).'),
+      value: z.unknown().describe('The expression it names: anything but a callback.'),
+    })
+    .describe(
+      "Declares a let: a read-only name for an expression's value, read bare in its parent's subtree and recomputed as what it reads changes. It comes first among its parent's children, with the locals, reads the locals and lets above it, and draws nothing.",
+    ),
+  false,
+  {since: 5},
 );
 
 /** `<query name service document>`: draws nothing; the host runs it (`declaredQueries`). */
@@ -769,6 +784,7 @@ export const controlBlokComponents = [
   Fragment,
   Blok,
   Local,
+  Let,
   Query,
   Subscription,
   Var,

@@ -66,6 +66,7 @@ export const FOREACH_INDEX_PROP = 'index';
 export const FOREACH_ITEMS_PROP = 'items';
 export const FOREACH_KEY_PROP = 'key';
 const LOCAL_COMPONENT = 'local';
+const LET_COMPONENT = 'let';
 const LOCAL_NAME_PROP = 'name';
 const CATALOG_ATTRIBUTE = 'catalog';
 export const INTO_KEYWORD = 'into';
@@ -397,6 +398,8 @@ class Lowering {
   readonly view: BlokView;
   readonly locator: Locator;
   readonly markup: Markup;
+  /** The name of the `<let>` being lowered, for its refusals. */
+  private letName = '?';
 
   constructor(
     view: BlokView,
@@ -425,6 +428,10 @@ class Lowering {
       nodeId = explicit.value;
     }
 
+    if (element.name === LET_COMPONENT) {
+      const named = element.attributes.find(attribute => attribute.name === LOCAL_NAME_PROP);
+      this.letName = typeof named?.value === 'string' ? named.value : '?';
+    }
     const props = element.attributes.filter(attribute => attribute.name !== 'id').map(attribute => this.prop(element.name, attribute));
     if (element.name === FOREACH_COMPONENT) this.checkForeach(element);
 
@@ -570,10 +577,13 @@ class Lowering {
 
   private prop(component: string, attribute: MarkupAttribute): BlokComponentProp {
     const value = attribute.value;
-    if (component === LOCAL_COMPONENT && attribute.name === LOCAL_NAME_PROP) {
-      // A local declares its name, as a foreach's let does.
+    if (component === LET_COMPONENT && attribute.name === 'value' && typeof value !== 'string' && value !== true) {
+      this.checkLetValue(value);
+    }
+    if ((component === LOCAL_COMPONENT || component === LET_COMPONENT) && attribute.name === LOCAL_NAME_PROP) {
+      // A local (or a let) declares its name, as a foreach's let does.
       if (typeof value !== 'string' || !isLocalName(value)) {
-        throw this.fail('local.attribute', attribute.offset, {
+        throw this.fail(`${component}.attribute`, attribute.offset, {
           name: typeof value === 'string' ? value : '{...}',
           key: LOCAL_NAME_PROP,
           problem: 'is not a name: write name="x", a plain identifier',
@@ -786,7 +796,10 @@ class Lowering {
     switch (expression.type) {
       case 'not':
         return {operation: operators['!'], arguments: [this.argument('a', expression.operand)]};
+      case 'negate':
+        return {operation: operators['unary -'], arguments: [this.argument('a', expression.operand)]};
       case 'compare':
+      case 'arithmetic':
         return {operation: operators[expression.operator], arguments: [this.argument('a', expression.left), this.argument('b', expression.right)]};
       case 'logical':
         return {
@@ -830,6 +843,20 @@ class Lowering {
   }
 
   /** Refuse a task call or an effect (a query's refetch or fetch_more too) where only a value may be. */
+  /** Refuses a callback as a `<let>`'s value: it names a value, it runs nothing. */
+  private checkLetValue(expression: Expr): void {
+    if (expression.type === 'into') {
+      throw this.fail('let.value', expression.offset, {name: this.letName, problem: `is a task call (into ${expression.name}), not a value`});
+    }
+    if (expression.type === 'call') {
+      const fn = this.view.functions.get(calleeName(expression));
+      if (isAgentCallName(expression) || isQuerySugar(expression) || fn?.effect) {
+        throw this.fail('let.value', expression.offset, {name: this.letName, problem: `is a callback (${calleeName(expression)}(...)), not a value`});
+      }
+    }
+    this.checkPure(expression, expression.offset, false);
+  }
+
   private checkPure(expression: Expr, offset: number, text: boolean): void {
     if (expression.type === 'call') {
       if (isAgentCallName(expression) || isQuerySugar(expression)) {

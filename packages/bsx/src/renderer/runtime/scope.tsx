@@ -28,13 +28,15 @@ export const BlokScopeProvider = (props: {
   basePath?: string;
   /** What an alias reads before anything was written at its path, by the alias' absolute path (a `<local>`'s default). */
   defaults?: Readonly<Record<string, unknown>>;
+  /** The locals that borrow an action's argument, by what they borrow. */
+  likes?: Readonly<Record<string, string>>;
   children: React.ReactNode;
 }) => {
-  const {aliases, values, basePath, defaults, children} = props;
+  const {aliases, values, basePath, defaults, likes, children} = props;
   const parentScope = React.useContext(BlokScopeContext);
 
   const scope = React.useMemo<BlokScope>(() => {
-    if (!aliases && !values && basePath === undefined && !defaults) {
+    if (!aliases && !values && basePath === undefined && !defaults && !likes) {
       return parentScope;
     }
 
@@ -43,8 +45,9 @@ export const BlokScopeProvider = (props: {
       values: values ? {...parentScope.values, ...values} : parentScope.values,
       basePath: basePath ?? parentScope.basePath,
       defaults: defaults ? {...parentScope.defaults, ...defaults} : parentScope.defaults,
+      likes: likes ? {...parentScope.likes, ...likes} : parentScope.likes,
     };
-  }, [aliases, basePath, defaults, parentScope, values]);
+  }, [aliases, basePath, defaults, likes, parentScope, values]);
 
   return <BlokScopeContext.Provider value={scope}>{children}</BlokScopeContext.Provider>;
 };

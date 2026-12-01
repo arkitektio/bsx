@@ -586,6 +586,11 @@ const IMPLEMENTATIONS: Readonly<Partial<Record<string, Impl>>> = {
   // val
   'val.is_null': args => isNull(args.value),
   'val.is_set': args => !isNull(args.value),
+  'val.ref': args => {
+    const {object, identifier} = args;
+    if (isNull(object) || object === '' || typeof identifier !== 'string' || identifier === '') return null;
+    return {object: String(object), __identifier: identifier};
+  },
   'val.is_empty': args => {
     const {value} = args;
     if (isNull(value)) return true;
