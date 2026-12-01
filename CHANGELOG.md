@@ -1,3 +1,15 @@
+# [7.2.0](https://github.com/arkitektio/bsx/compare/v7.1.0...v7.2.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* a named call's record is bound with its arguments, none when it has none ([ea696fe](https://github.com/arkitektio/bsx/commit/ea696fe427541b73b541c978c16b8cecac171f72))
+
+
+### Features
+
+* infix arithmetic, <let>, val.ref, and queries that wait and read again (blok language minor 10) ([0373b08](https://github.com/arkitektio/bsx/commit/0373b08af911e872af75e763a4e2e1d4ad004493))
+
 # [7.1.0](https://github.com/arkitektio/bsx/compare/v7.0.1...v7.1.0) (2026-12-01)
 
 
