@@ -1,3 +1,10 @@
+# [7.1.0](https://github.com/arkitektio/bsx/compare/v7.0.1...v7.1.0) (2026-12-01)
+
+
+### Features
+
+* the orkestrator catalog snapshot has TableStat ([72f30a2](https://github.com/arkitektio/bsx/commit/72f30a25afcbd34c48d7aa2d70c9c3c77c0042c5))
+
 ## [7.0.1](https://github.com/arkitektio/bsx/compare/v7.0.0...v7.0.1) (2026-11-25)
 
 
