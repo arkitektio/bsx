@@ -512,7 +512,7 @@ const runActionCall = (
     }
     // A named call's record starts over before the host is asked, so no step
     // the host reports can arrive ahead of it.
-    const binding = actionCall.into ? context.bindTask?.(actionCall.into, action.arguments) : undefined;
+    const binding = actionCall.into ? context.bindTask?.(actionCall.into, action.arguments ?? {}) : undefined;
     // The value is the host's pending handle (a promise), if it returned one.
     const pending = binding
       ? context.dispatchAction(action, component, binding.observe)
