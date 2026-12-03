@@ -379,6 +379,10 @@ const completeAttributeName = (env: BsxEnvironment, cursor: Extract<BsxCursor, {
   if (component && !component.props.some(prop => prop.key === 'when')) {
     extra('when', 'when={$1}', 'guard', 'Renders the component only while the expression is truthy.');
   }
+  if (component?.props.some(prop => (prop.debounce ?? 0) > 0)) {
+    extra('debounce', 'debounce={$1}', 'timing', 'Milliseconds its callbacks wait for a pause (0: at once), or "blur".');
+    extra('throttle', 'throttle={$1}', 'timing', 'Its callbacks run at most once per this many milliseconds, the last at the end.');
+  }
   return items.sort((left, right) => (left.sortText ?? '').localeCompare(right.sortText ?? ''));
 };
 

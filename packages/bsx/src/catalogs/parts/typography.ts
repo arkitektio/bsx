@@ -1,7 +1,7 @@
 import * as z from 'zod';
 import type {BlokComponentContracts} from '../../renderer/runtime/catalog';
 import {BlokPropSchemas} from '../../renderer/runtime/schemas';
-import {classNameSchema, contentSchema, headingLevelSchema, textAlignSchema, textFields} from '../props';
+import {classNameSchema, contentSchema, elementEventProps, headingLevelSchema, textAlignSchema, textFields} from '../props';
 
 /** Text-bearing components: `Text` (the ui family), `p` and `span` (the html family), `Heading`, `Kbd`, `Markdown`, `Time`. */
 
@@ -35,8 +35,8 @@ const timeSchema = z
 
 export const typographyContracts = {
   Text: {schema: textComponentSchema.describe('A paragraph of text.')},
-  p: {schema: textComponentSchema.describe('An HTML paragraph.')},
-  span: {schema: textComponentSchema.describe('An inline run of text.')},
+  p: {schema: textComponentSchema.extend(elementEventProps).describe('An HTML paragraph.')},
+  span: {schema: textComponentSchema.extend(elementEventProps).describe('An inline run of text.')},
   Heading: {
     schema: z
       .object({...headingFields, level: headingLevelSchema})

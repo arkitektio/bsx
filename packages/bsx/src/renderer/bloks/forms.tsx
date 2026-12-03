@@ -71,6 +71,8 @@ import {
   throttle,
   useControlledValue,
 } from './shared';
+import {useElementEvents} from './shared/events';
+import {flushCallbacks} from '../runtime/hooks';
 
 type Contracts = typeof formContracts;
 
@@ -114,6 +116,7 @@ const ButtonRender: BlokRender<Contracts['Button']> = ({buildChild, component, s
     const fullWidth = useValue(blok.fullWidth);
     const disabled = useValue(blok.disabled);
     const checks = useChecks(useValue(blok.checks));
+    const events = useElementEvents(component, {onFocus: blok.onFocus, onBlur: blok.onBlur, onPointerEnter: blok.onPointerEnter, onPointerLeave: blok.onPointerLeave});
 
     const resolvedVariant =
       rawVariant === 'primary'
@@ -132,6 +135,7 @@ const ButtonRender: BlokRender<Contracts['Button']> = ({buildChild, component, s
 
     return (
       <ShadButton
+        {...events}
         {...attributes}
         variant={resolvedVariant ?? 'default'}
         size={size ?? 'default'}
@@ -174,6 +178,8 @@ const InputRender: BlokRender<Contracts['Input']> = ({component, schema}) => {
     const readOnly = useValue(blok.readOnly);
     const fullWidth = useValue(blok.fullWidth);
     const action = useEventAction(blok.action);
+    const submit = useEventAction(blok.onSubmit);
+    const events = useElementEvents(component, {onFocus: blok.onFocus, onBlur: blok.onBlur, onKeyDown: blok.onKeyDown, onKeyUp: blok.onKeyUp, keys: blok.keys});
 
     const controlled = useControlledValue<string>({
       remember: component.id,
@@ -192,7 +198,18 @@ const InputRender: BlokRender<Contracts['Input']> = ({component, schema}) => {
         className={cn(fullWidth && 'w-full', className)}
         disabled={disabled === true}
         readOnly={readOnly}
-        onKeyDown={keepEnter}
+        onFocus={events.onFocus}
+        onBlur={events.onBlur}
+        onKeyUp={events.onKeyUp}
+        onKeyDown={event => {
+          keepEnter(event);
+          // Enter runs a waiting action first, so onSubmit follows the last edit.
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing && submit) {
+            flushCallbacks(component);
+            submit(event.currentTarget.value);
+          }
+          events.onKeyDown?.(event);
+        }}
         onChange={event => {
           const nextValue = event.target.value;
           controlled.setValue(nextValue);
@@ -213,6 +230,7 @@ const TextareaRender: BlokRender<Contracts['Textarea']> = ({component, schema}) 
     const disabled = useValue(blok.disabled);
     const readOnly = useValue(blok.readOnly);
     const onChange = useEventAction(blok.onChange);
+    const events = useElementEvents(component, {onFocus: blok.onFocus, onBlur: blok.onBlur, onKeyDown: blok.onKeyDown, onKeyUp: blok.onKeyUp, keys: blok.keys});
 
     const controlled = useControlledValue<string>({
       remember: component.id,
@@ -225,6 +243,10 @@ const TextareaRender: BlokRender<Contracts['Textarea']> = ({component, schema}) 
 
     return (
       <ShadTextarea
+        onFocus={events.onFocus}
+        onBlur={events.onBlur}
+        onKeyDown={events.onKeyDown}
+        onKeyUp={events.onKeyUp}
         value={controlled.value}
         rows={rows}
         placeholder={typeof placeholder === 'string' ? placeholder : undefined}

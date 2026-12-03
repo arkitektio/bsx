@@ -21,6 +21,8 @@ export type SpecPropJson = {
   port: Record<string, unknown> | null;
   required: boolean;
   description: string | null;
+  /** A timed callback's default debounce in ms. */
+  debounce?: number;
 };
 
 export type SpecComponentJson = {
@@ -85,6 +87,7 @@ export const describeBlokComponent = (name: string, component: BlokComponentCont
       port: portJson(blokPropPort(name, key, schema, component)),
       required: isRequiredField(schema),
       description: schema.description ?? null,
+      ...(isActionSchema(schema) && component.debounce?.[key] !== undefined ? {debounce: component.debounce[key]} : {}),
     }))
     .sort(byKey);
   return {

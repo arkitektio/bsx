@@ -38,6 +38,8 @@ export type SpecProp = {
   description: string | null;
   /** The minor of its catalog that added the prop; 0: there from the start. */
   since: number;
+  /** A CALLBACK's default debounce in ms; only a timed one (non-zero) takes its element's debounce/throttle. */
+  debounce: number | null;
 };
 
 export type SpecComponent = {
@@ -123,6 +125,7 @@ export const parseSpecCatalog = (raw: unknown, file: string): SpecCatalog => {
         required: prop.required === true,
         description: text(prop.description),
         since: count(prop.since),
+        debounce: typeof prop.debounce === 'number' && prop.debounce >= 0 ? prop.debounce : null,
       };
     }),
     kinds: texts(entry.kinds),

@@ -6,7 +6,7 @@ import type {
   BlokUtilCall,
 } from '../renderer/runtime/types';
 import {blokViewFor, defaultBlokView, type BlokView, type SpecComponent} from '../spec/catalogs';
-import {PICK_FUNCTION, TEXT_NODE} from './parse';
+import {LOCAL_SUGAR, PICK_FUNCTION, TEXT_NODE} from './parse';
 import {AGENTS_ROOT, PICK_VERB, REFERENCE_SEPARATOR} from './expr';
 import {valueFitsPort} from '../spec/locals';
 import {bindingFits, fitOk, fits, literalPort} from '../spec/fit';
@@ -345,6 +345,12 @@ const UNNAMED_RETURN = /^return[0-9]+$/;
 const SUSPENSE = 'suspense';
 const ERROR_SLOT = 'error';
 const WHEN_PROP = 'when';
+const DEBOUNCE_PROP = 'debounce';
+/** When an element's callbacks run: any element may say it (`vocabulary.calls.timing`). */
+const TIMING_PROPS: readonly string[] = [DEBOUNCE_PROP, 'throttle'];
+/** `debounce="blur"`: wait until focus leaves the element. */
+const BLUR = 'blur';
+const LOCAL_EFFECTS: ReadonlySet<string> = new Set(Object.values(LOCAL_SUGAR));
 const BIND_PROP = 'bind';
 const REFETCH_FUNCTION = 'query.refetch';
 const FETCH_MORE_FUNCTION = 'query.fetch_more';
@@ -1049,7 +1055,7 @@ class Checker {
   }
 
   private walkUtil(call: BlokUtilCall, scope: Scope, where: Where, top: boolean): void {
-    this.visitUtilCall(call, where, top);
+    this.visitUtilCall(call, where, top, scope);
     call.arguments?.forEach(argument => this.walkArgument(argument, scope, where));
   }
 
@@ -1078,7 +1084,24 @@ class Checker {
     if (spec) this.checkCatalog(node, spec, ancestors);
     this.checkHostPart(node, ancestors);
     if (node.component === PICKER_COMPONENT) this.checkPicker(node);
+    if (!isDeclaration(node)) this.checkTiming(node);
     for (const prop of node.props ?? []) this.checkProp(node, prop, spec, scope);
+  }
+
+  /** `debounce` / `throttle`: literal milliseconds (`debounce="blur"` too), one of them. */
+  private checkTiming(node: BlokComponentNode): void {
+    const given = (node.props ?? []).filter(prop => TIMING_PROPS.includes(prop.key));
+    for (const prop of given) {
+      const value = prop.static_value;
+      const blur = prop.key === DEBOUNCE_PROP;
+      const fits =
+        prop.dynamic_value == null &&
+        prop.util_call == null &&
+        prop.agent_call == null &&
+        ((typeof value === 'number' && value >= 0) || (blur && value === BLUR));
+      if (!fits) this.add('timing.value', node.id, {key: prop.key, component: node.component, blur: blur ? ', or "blur"' : ''}, prop.key);
+    }
+    if (new Set(given.map(prop => prop.key)).size === TIMING_PROPS.length) this.add('timing.both', node.id, {component: node.component});
   }
 
   private checkCatalog(node: BlokComponentNode, spec: SpecComponent, ancestors: readonly BlokComponentNode[]): void {
@@ -1099,7 +1122,7 @@ class Checker {
       }
     }
     const present = new Set((node.props ?? []).map(prop => prop.key));
-    const known = new Set([...spec.props.map(prop => prop.key), WHEN_PROP]);
+    const known = new Set([...spec.props.map(prop => prop.key), WHEN_PROP, ...TIMING_PROPS]);
     const unknown = [...present].filter(key => !known.has(key)).sort();
     if (unknown.length) this.add('catalog.props', node.id, {component: node.component, detail: `has no props [${unknown.map(pythonRepr).join(', ')}]`});
     const missing = spec.props.filter(prop => prop.required && !present.has(prop.key)).map(prop => prop.key).sort();
@@ -1419,7 +1442,7 @@ class Checker {
     }
   }
 
-  private visitUtilCall(call: BlokUtilCall, where: Where, top: boolean): void {
+  private visitUtilCall(call: BlokUtilCall, where: Where, top: boolean, scope: Scope): void {
     const functions = this.view?.functions ?? this.vocabulary.functions;
     const fn = functions.get(call.operation);
     if (!fn) {
@@ -1433,6 +1456,7 @@ class Checker {
     if (fn.effect && !top) this.add('callback.nested', where.node.id, {what: call.operation}, where.key);
     if (call.operation in VERBS && top) this.checkQueryEffect(call, where);
     if (call.operation === PICK_FUNCTION) this.checkPick(call, where);
+    if (LOCAL_EFFECTS.has(call.operation) && top) this.checkLocalEffect(call, where, scope);
     const keys = new Set((call.arguments ?? []).map(argument => argument.key).filter((key): key is string => key != null));
     const unknown = [...keys].filter(key => !fn.keys.includes(key) && !DIGITS.test(key)).sort();
     if (unknown.length) {
@@ -1440,6 +1464,30 @@ class Checker {
     }
     const missing = fn.requiredKeys.filter(key => !keys.has(key));
     if (missing.length) this.add('expr.arguments', where.node.id, {function: call.operation, detail: `needs ${missing.join(', ')}`}, where.key);
+  }
+
+  /** `local.set` / `local.reset` / `local.toggle`: a declared local in scope (or a path below one), named by a literal; toggle only of a BOOL. */
+  private checkLocalEffect(call: BlokUtilCall, where: Where, scope: Scope): void {
+    const named = (call.arguments ?? []).find(argument => argument.key === 'local');
+    if (!named) return; // expr.arguments says it is missing
+    const target = named.value_literal;
+    if (typeof target !== 'string' || named.value_path != null || named.util_call != null || named.agent_call != null || named.value_list != null || named.value_dict != null) {
+      this.add('local.effect_target', where.node.id, {function: call.operation, target: argumentWhat(named), problem: 'which is not named by a literal'}, where.key);
+      return;
+    }
+    const root = target.split('.')[0];
+    const binding = scope.get(root);
+    if (!isLocalBinding(binding)) {
+      const problem = scope.has(root) ? `which is ${bindingWhat(root, binding, this.into)}, not a local` : 'which is no declared local in scope';
+      this.add('local.effect_target', where.node.id, {function: call.operation, target, problem}, where.key);
+      return;
+    }
+    this.boundLocals.add(binding.node);
+    if (call.operation !== LOCAL_SUGAR.toggle) return;
+    const kind = this.localPort(binding, target)?.kind ?? null;
+    if (kind !== null && kind !== 'BOOL' && kind !== LOCAL_ANY) {
+      this.add('local.effect_kind', where.node.id, {function: call.operation, target, kind}, where.key);
+    }
   }
 
   /** `query.refetch` / `query.fetch_more`: a declared query, named by a literal; fetch_more only of one that declares `more`. */

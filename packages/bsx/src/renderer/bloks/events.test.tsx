@@ -21,7 +21,7 @@ const dispatched = () => {
 
 describe('event', () => {
   it('hands a change handler the new value as event.value', () => {
-    const {store} = render('<Input action={deps.stage.set(x: event.value)} />');
+    const {store} = render('<Input action={deps.stage.set(x: event.value)} debounce={0} />');
     const sink = dispatched();
     act(() => store.getState().setDispatchAction(sink.handler));
 

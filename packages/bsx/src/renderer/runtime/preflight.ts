@@ -7,8 +7,8 @@ import {lowerBlokText} from './text';
 import {extractUiComponents, isRecord} from './utils';
 import {loadVocabulary} from '../../spec/vocabulary';
 
-/** `when={...}` guards any component, whatever its catalog entry declares. */
-const UNIVERSAL_PROPS = new Set(['when']);
+/** `when={...}` guards any component, `debounce` / `throttle` time its callbacks, whatever its catalog entry declares. */
+const UNIVERSAL_PROPS = new Set(['when', 'debounce', 'throttle']);
 
 /** The fields a stored prop may hold; anything else is a call kind this renderer does not know. */
 const PROP_FIELDS = new Set([

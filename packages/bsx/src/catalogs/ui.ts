@@ -1,6 +1,7 @@
 import {BASE_CATALOG_REF, defineBlokCatalog} from '../renderer/runtime/catalog';
 import * as z from 'zod';
 import {parts} from './parts';
+import {keyEvents} from './props';
 import {openValuesSchema} from './props';
 
 /** The `ui` family of the base catalog. */
@@ -41,7 +42,7 @@ export const uiCatalog = defineBlokCatalog({
     Heading: {...parts.Heading, textProp: "text"},
     Icon: parts.Icon,
     Image: parts.Image,
-    Input: {...parts.Input, events: {action: [{key: "value", port: {kind: "STRING"}, description: "The text after the edit."}]}, bindKinds: {bind: {kind: "STRING"}}},
+    Input: {...parts.Input, events: {action: [{key: "value", port: {kind: "STRING"}, description: "The text after the edit."}], onSubmit: [{key: "value", port: {kind: "STRING"}, description: "The text when Enter went down."}], ...keyEvents}, debounce: {action: 300}, bindKinds: {bind: {kind: "STRING"}}},
     Label: {...parts.Label, textProp: "text"},
     Link: {...parts.Link, textProp: "text"},
     Markdown: {...parts.Markdown, textProp: "content"},
@@ -78,7 +79,7 @@ export const uiCatalog = defineBlokCatalog({
     TabsList: parts.TabsList,
     TabsTrigger: {...parts.TabsTrigger, textProp: "label"},
     Text: {...parts.Text, textProp: "text"},
-    Textarea: {...parts.Textarea, events: {onChange: [{key: "value", port: {kind: "STRING"}, description: "The text after the edit."}]}, bindKinds: {bind: {kind: "STRING"}}},
+    Textarea: {...parts.Textarea, events: {onChange: [{key: "value", port: {kind: "STRING"}, description: "The text after the edit."}], ...keyEvents}, debounce: {onChange: 300}, bindKinds: {bind: {kind: "STRING"}}},
     Time: parts.Time,
     Toast: parts.Toast,
     Toggle: {...parts.Toggle, textProp: "label", events: {onChange: [{key: "value", port: {kind: "BOOL"}, description: "The new checked state."}]}, bindKinds: {bind: {kind: "BOOL"}}},

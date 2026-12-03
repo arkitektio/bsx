@@ -5,7 +5,7 @@ import * as React from 'react';
 import type {typographyContracts} from '../../catalogs/parts/typography';
 import {dateText, relativeTime} from '../functions/v2';
 import {useBlok, useBlokDataAttributes, useBlokRuntime, useValue, type BlokRender} from '../runtime';
-import {mapTextAlign, renderContent, textPresentationClasses, useTextPresentationProps} from './shared';
+import {mapTextAlign, renderContent, textPresentationClasses, useElementEvents, useTextPresentationProps} from './shared';
 
 type Contracts = typeof typographyContracts;
 
@@ -13,9 +13,11 @@ type Contracts = typeof typographyContracts;
 
 /** `Text` and `p`/`span` differ only in the element they render: one render over one schema. */
 const textRender =
-  (element: 'p' | 'span'): BlokRender<Contracts['Text']> =>
+  <K extends 'Text' | 'p' | 'span'>(element: 'p' | 'span'): BlokRender<Contracts[K]> =>
   ({buildChild, component, schema}) => {
-      const blok = useBlok(component, schema);
+      // p and span are Text's schema plus the element events; Text carries none.
+      const blok = useBlok(component, schema as unknown as Contracts['p']['schema']);
+      const events = useElementEvents(component, blok, {focusable: true});
       const text = useValue(blok.text);
       const children = useValue(blok.children);
       const className = useValue(blok.className);
@@ -24,7 +26,7 @@ const textRender =
       const Element = element;
 
       return (
-        <Element {...attributes} className={cn(...textPresentationClasses(presentation), className)}>
+        <Element {...attributes} {...events} className={cn(...textPresentationClasses(presentation), events.onClick && 'cursor-pointer', className)}>
           {renderContent(children ?? text, buildChild)}
         </Element>
       );
@@ -142,9 +144,9 @@ const TimeRender: BlokRender<Contracts['Time']> = ({component, schema}) => {
 };
 
 export const typographyRenders = {
-  Text: textRender('p'),
-  p: textRender('p'),
-  span: textRender('span'),
+  Text: textRender<'Text'>('p'),
+  p: textRender<'p'>('p'),
+  span: textRender<'span'>('span'),
   Heading: HeadingRender,
   Kbd: KbdRender,
   Markdown: MarkdownRender,

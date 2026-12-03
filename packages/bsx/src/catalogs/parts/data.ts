@@ -14,6 +14,7 @@ import {
   spacingSchema,
   textAlignSchema,
   CHART_ROWS_PORT,
+  pointerEventProps,
   typedAs,
 } from '../props';
 import {iconNameSchema} from './icons';
@@ -73,6 +74,9 @@ export const dataContracts = {
         background: layoutFields.background,
         borderColor: layoutFields.borderColor,
         radius: layoutFields.radius,
+        onClick: actionProp('Runs when the card is clicked.'),
+        onDoubleClick: actionProp('Runs when the card is double-clicked.'),
+        ...pointerEventProps,
       })
       .describe('A bordered surface grouping related content.'),
   },
@@ -127,6 +131,8 @@ export const dataContracts = {
       .object({
         children: childListSchema.describe('TableHead or TableCell children.'),
         onClick: actionProp('Runs when the row is clicked.'),
+        onDoubleClick: actionProp('Runs when the row is double-clicked.'),
+        ...pointerEventProps,
         className: classNameSchema,
       })
       .describe('One row of a Table.'),
@@ -169,6 +175,8 @@ export const dataContracts = {
           .describe('Item appearance.'),
         size: z.enum(['default', 'sm']).optional().describe('Item density.'),
         onClick: actionProp('Runs when the item is clicked.'),
+        onDoubleClick: actionProp('Runs when the item is double-clicked.'),
+        ...pointerEventProps,
         className: classNameSchema,
       })
       .describe('A list row with a title, description and actions.'),

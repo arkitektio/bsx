@@ -6,6 +6,7 @@ import {
   childListSchema,
   classNameSchema,
   contentSchema,
+  elementEventProps,
   flexDirectionSchema,
   justifySchema,
   layoutFields,
@@ -113,6 +114,7 @@ export const layoutContracts = {
         children: contentSchema,
         className: classNameSchema,
         ...layoutFields,
+        ...elementEventProps,
       })
       .describe('A plain block container.'),
   },

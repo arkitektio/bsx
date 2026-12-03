@@ -63,6 +63,7 @@ import {
 } from 'recharts';
 import type {dataContracts} from '../../catalogs/parts/data';
 import {useAction, useBlok, useValue, type BlokRender} from '../runtime';
+import {useElementEvents} from './shared/events';
 import {useAssetImageUrl} from '../assets';
 import {useBlokSnapshotMode} from '../../preview/snapshotMode';
 import {renderIcon} from './icons';
@@ -90,12 +91,14 @@ const CardRender: BlokRender<Contracts['Card']> = ({buildChild, component, schem
   const children = useValue(blok.children);
   const size = useValue(blok.size);
   const className = useValue(blok.className);
+  const events = useElementEvents(component, blok);
 
   return (
     <ShadCard
+      {...events}
       size={size ?? 'default'}
       style={buildLayoutStyle(layoutProps)}
-      className={cn('min-w-0', className)}
+      className={cn('min-w-0', events.onClick && 'cursor-pointer', className)}
     >
       {renderChildList(children, buildChild)}
     </ShadCard>
@@ -204,9 +207,11 @@ const TableRowRender: BlokRender<Contracts['TableRow']> = ({buildChild, componen
   const children = useValue(blok.children);
   const onClick = useAction(blok.onClick);
   const className = useValue(blok.className);
+  const events = useElementEvents(component, {onDoubleClick: blok.onDoubleClick, onPointerEnter: blok.onPointerEnter, onPointerLeave: blok.onPointerLeave});
 
   return (
     <ShadTableRow
+      {...events}
       onClick={onClick}
       className={cn(onClick && 'cursor-pointer', className)}
     >
@@ -274,9 +279,11 @@ const ItemRender: BlokRender<Contracts['Item']> = ({buildChild, component, schem
   const size = useValue(blok.size);
   const onClick = useAction(blok.onClick);
   const className = useValue(blok.className);
+  const events = useElementEvents(component, {onDoubleClick: blok.onDoubleClick, onPointerEnter: blok.onPointerEnter, onPointerLeave: blok.onPointerLeave});
 
   return (
     <ShadItem
+      {...events}
       variant={variant ?? 'default'}
       size={size ?? 'default'}
       onClick={onClick}

@@ -17,8 +17,9 @@ import {
   type BlokResolved,
 } from './resolution';
 import {isActionSchema} from './schemas';
-import {isWritableScopedPath, readScopedPath, resolveScopedPath, scopedWrite, useBlokScope} from './scope';
+import {isWritableScopedPath, localEffectWrite, readScopedPath, resolveScopedPath, scopedWrite, useBlokScope} from './scope';
 import {defaultBlokView} from '../../spec/catalogs';
+import {loadVocabulary} from '../../spec/vocabulary';
 import {REFERENCE_SEPARATOR} from '../../bsx/expr';
 import {useBlokNodeState} from './nodeState';
 import {combineStatus, READY, type BlokSourceStatus} from './status';
@@ -199,6 +200,18 @@ const createLiveResolutionContext = (
   answerTask: values => store.getState().answerTask?.(values),
   startRun: () => store.getState().startRun?.(),
   pickDependencies: (key, picks) => store.getState().pickDependencies?.(key, picks),
+  writeLocal: (operation, target, value) => {
+    const state = store.getState();
+    if (state.travelAt !== null) return undefined;
+    const write = localEffectWrite(state.dataModel, operation, target, value, scope);
+    if (!write) {
+      console.warn(`[blok] ${target} is no local in scope: nothing written`);
+      return undefined;
+    }
+    if (write.seed) state.setRuntimeValue(write.seed.path, write.seed.value);
+    store.getState().setRuntimeValue(write.path, write.value);
+    return undefined;
+  },
   writePort: store.getState().writePort ? (operation, value) => store.getState().writePort?.(operation, value) : undefined,
   controlTask: store.getState().controlTask ? operation => store.getState().controlTask?.(operation) : undefined,
   travelling: store.getState().travelAt !== null,
@@ -324,6 +337,107 @@ export const shapeEvent = (component: string, key: string, payload: unknown): un
   return payload === undefined ? {} : payload;
 };
 
+/** When a callback runs (`vocabulary.calls.timing`). */
+type CallbackTiming = {kind: 'now'} | {kind: 'debounce'; ms: number} | {kind: 'blur'} | {kind: 'throttle'; ms: number};
+const AT_ONCE: CallbackTiming = {kind: 'now'};
+
+/**
+ * A callback's timing: its element's `throttle` or `debounce`, else its catalog default. Only a
+ * callback the catalog gives a non-zero debounce is timed; any other runs at once.
+ */
+export const callbackTiming = (component: BlokComponentNode | undefined, key: string | undefined): CallbackTiming => {
+  if (!component || !key) return AT_ONCE;
+  const fallback = defaultBlokView().components.get(component.component)?.props.find(prop => prop.key === key)?.debounce ?? null;
+  if (fallback === null || fallback <= 0) return AT_ONCE;
+  const own = (name: string) => component.props?.find(prop => prop.key === name)?.static_value;
+  const throttle = own('throttle');
+  if (typeof throttle === 'number' && throttle > 0) return {kind: 'throttle', ms: throttle};
+  const debounce = own('debounce');
+  if (debounce === loadVocabulary().timing.blur) return {kind: 'blur'};
+  const ms = typeof debounce === 'number' ? debounce : fallback;
+  return ms > 0 ? {kind: 'debounce', ms} : AT_ONCE;
+};
+
+/** Per node, what runs its waiting callbacks now (a blur, a submit). */
+const pendingFlushes = new WeakMap<BlokComponentNode, Set<() => void>>();
+
+/** Runs every callback of `component` that is waiting out its debounce (`debounce="blur"` too). */
+export const flushCallbacks = (component: BlokComponentNode): void => {
+  pendingFlushes.get(component)?.forEach(flush => flush());
+};
+
+/**
+ * `run` as `timing` says: at once, the last of a burst once it stops (debounce), the last once
+ * focus leaves (blur), or at most once per period with the last at its end (throttle). What
+ * waits is dropped when the node goes away.
+ */
+const useTimedRun = (
+  run: ((payload?: unknown) => void) | undefined,
+  timing: CallbackTiming,
+  component: BlokComponentNode | undefined,
+): ((payload?: unknown) => void) | undefined => {
+  const runRef = React.useRef(run);
+  React.useEffect(() => {
+    runRef.current = run;
+  });
+  const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const waiting = React.useRef<{payload: unknown} | null>(null);
+  const last = React.useRef(0);
+
+  const flush = React.useCallback(() => {
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = null;
+    const next = waiting.current;
+    waiting.current = null;
+    if (next) {
+      last.current = Date.now();
+      runRef.current?.(next.payload);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (!component || timing.kind === 'now') return;
+    const flushes = pendingFlushes.get(component) ?? new Set<() => void>();
+    pendingFlushes.set(component, flushes);
+    flushes.add(flush);
+    return () => {
+      flushes.delete(flush);
+      if (timer.current !== null) clearTimeout(timer.current);
+      timer.current = null;
+      waiting.current = null;
+    };
+  }, [component, flush, timing.kind]);
+
+  return React.useMemo(() => {
+    if (!run) return undefined;
+    switch (timing.kind) {
+      case 'now':
+        return run;
+      case 'blur':
+        return (payload?: unknown) => {
+          waiting.current = {payload};
+        };
+      case 'debounce':
+        return (payload?: unknown) => {
+          waiting.current = {payload};
+          if (timer.current !== null) clearTimeout(timer.current);
+          timer.current = setTimeout(flush, timing.ms);
+        };
+      case 'throttle':
+        return (payload?: unknown) => {
+          const wait = last.current + timing.ms - Date.now();
+          if (wait <= 0 && timer.current === null) {
+            last.current = Date.now();
+            runRef.current?.(payload);
+            return;
+          }
+          waiting.current = {payload};
+          if (timer.current === null) timer.current = setTimeout(flush, Math.max(0, wait));
+        };
+    }
+  }, [flush, run, timing]);
+};
+
 type CallbackRunner = {
   run: ((payload?: unknown) => void) | undefined;
   /** Its call's task is running: the control will not dispatch again. */
@@ -423,7 +537,10 @@ const useCallbackRunner = (handle: BlokPropHandle<z.ZodTypeAny> | undefined): Ca
     };
   }, [actionCall, command, component, key, node, scope, store]);
 
-  return {run, busy, unavailable};
+  const timing = React.useMemo(() => callbackTiming(component, key), [component, key]);
+  const timed = useTimedRun(run, timing, component);
+
+  return {run: timed, busy, unavailable};
 };
 
 export function useAction<TSchema extends z.ZodTypeAny>(

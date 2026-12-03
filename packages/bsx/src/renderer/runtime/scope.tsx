@@ -141,6 +141,31 @@ export const scopedWrite = (
   return {path: absolute, seed: value === null || value === undefined ? null : {path: aliased, value: structuredClone(value)}};
 };
 
+/**
+ * What a local effect writes (`x.set(v)`, `x.reset()`, `x.toggle()`) and where, as `bind` would;
+ * null when `target` is no local in scope. A reset writes the default; a toggle flips (null is false).
+ */
+export const localEffectWrite = (
+  dataModel: unknown,
+  operation: 'set' | 'reset' | 'toggle',
+  target: string,
+  value: unknown,
+  scope: BlokScope,
+): {path: string; value: unknown; seed: {path: string; value: unknown} | null} | null => {
+  const [head, ...tail] = splitPathSegments(target);
+  const aliased = head ? scope.aliases[head] : undefined;
+  if (aliased === undefined) return null;
+  let next = value === undefined ? null : value;
+  if (operation === 'reset') {
+    const fallback = getValueAtPath(scope.defaults?.[aliased], tail.join('/'));
+    next = fallback === undefined || fallback === null ? null : structuredClone(fallback);
+  } else if (operation === 'toggle') {
+    next = readScopedPath(dataModel, target, scope) !== true;
+  }
+  const write = scopedWrite(dataModel, target, scope);
+  return {path: write.path, value: next, seed: write.seed};
+};
+
 /** True when a path can be written back through the data model. */
 export const isWritableScopedPath = (path: string, scope: BlokScope): boolean => {
   const [head] = splitPathSegments(path);

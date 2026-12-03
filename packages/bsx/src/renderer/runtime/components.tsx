@@ -62,6 +62,8 @@ type BlokComponentApi = {
   textProp?: string;
   /** Per callback prop, the fields of the event it is called with (`[]`: none). */
   events?: Readonly<Record<string, readonly BlokEventField[]>>;
+  /** Per timed callback prop, its default debounce in ms. */
+  debounce?: Readonly<Record<string, number>>;
   /** Per `bind` prop, what the control writes (`Slider.bind`: a FLOAT): its port, or a zod schema of it. */
   bindKinds?: Readonly<Record<string, SpecPort | z.ZodTypeAny>>;
   /** The blok kinds it may be placed in (`assign`); any kind when left out. */
@@ -101,6 +103,7 @@ export const createBlokComponent = <TSchema extends BlokObjectSchema>(
   writesRecordTo: api.writesRecordTo,
   textProp: api.textProp,
   events: api.events,
+  debounce: api.debounce,
   bindKinds: api.bindKinds,
   kinds: api.kinds,
   service: api.service,

@@ -31,6 +31,7 @@ import {
   renderChildList,
   renderContent,
   useBaseLayoutProps,
+  useElementEvents,
 } from './shared';
 
 type Contracts = typeof layoutContracts;
@@ -107,9 +108,10 @@ const DivRender: BlokRender<Contracts['div']> = ({buildChild, component, schema}
   const layoutProps = useBaseLayoutProps(blok);
   const children = useValue(blok.children);
   const className = useValue(blok.className);
+  const events = useElementEvents(component, blok, {focusable: true});
 
   return (
-    <div className={cn('min-w-0', className)} style={buildLayoutStyle(layoutProps)}>
+    <div {...events} className={cn('min-w-0', events.onClick && 'cursor-pointer', className)} style={buildLayoutStyle(layoutProps)}>
       {renderContent(children, buildChild)}
     </div>
   );

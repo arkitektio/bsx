@@ -42,6 +42,8 @@ const positions: BlokQuery = {
   service: 'mikro',
   document: 'query($slide: ID!) { positions(slide: $slide) { name } }',
   variables: [{key: 'slide', value_path: 'args.slide'}],
+  // Re-runs at once: these tests are about what re-runs, not when.
+  debounce: 0,
 };
 
 /** The same query, passing the viewed moment as an ordinary variable (`variables={at: then}`). */

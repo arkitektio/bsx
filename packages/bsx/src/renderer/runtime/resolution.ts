@@ -8,6 +8,7 @@ import type {
   BlokActionArgument,
   BlokAgentCall,
   BlokComponentProp,
+  BlokLocalOperation,
   BlokResolutionContext,
   BlokResolvedAgentCall,
   BlokRuntimeDependencies,
@@ -406,6 +407,12 @@ export const taskControlOf = (operation: string): BlokTaskControl | null => {
   const name = operation.startsWith(TASK_CONTROL_PREFIX) ? operation.slice(TASK_CONTROL_PREFIX.length) : '';
   return (TASK_CONTROLS as readonly string[]).includes(name) ? (name as BlokTaskControl) : null;
 };
+/** The effects that write a local, by what they do to it. */
+export const LOCAL_EFFECTS: Readonly<Record<string, BlokLocalOperation>> = {
+  'local.set': 'set',
+  'local.reset': 'reset',
+  'local.toggle': 'toggle',
+};
 export const REFETCH_EFFECT = 'query.refetch';
 export const PICK_EFFECT = 'deps.pick';
 export const FETCH_MORE_EFFECT = 'query.fetch_more';
@@ -567,6 +574,14 @@ const runActionCall = (
     // `port.set(null)` empties the port, as `port.clear()` does.
     return {ok: true, value: context.writePort(portOperation, portOperation === 'set' ? resolvedArguments.value.value : undefined)};
   }
+  const localOperation = LOCAL_EFFECTS[operation];
+  if (localOperation !== undefined) {
+    if (context.travelling) return {ok: true, value: undefined};
+    const target = resolvedArguments.value.local;
+    if (typeof target !== 'string') return {ok: false, error: `${operation} names its local by a literal name.`};
+    if (!context.writeLocal) return {ok: false, error: `${operation}: nothing here writes a local.`};
+    return {ok: true, value: context.writeLocal(localOperation, target, localOperation === 'set' ? resolvedArguments.value.value : undefined)};
+  }
   if (operation === PICK_EFFECT) {
     const {key, picks} = resolvedArguments.value;
     if (typeof key !== 'string' || typeof picks !== 'object' || picks === null || Array.isArray(picks)) {
@@ -583,7 +598,7 @@ const runActionCall = (
   }
   return {
     ok: false,
-    error: `${operation} is not a callback's one thing: a callback holds one task call or one effect (queries.<name>.refetch(), queries.<name>.fetch_more(...), ui.copy, task.answer, assign.start, port.set).`,
+    error: `${operation} is not a callback's one thing: a callback holds one task call or one effect (queries.<name>.refetch(), queries.<name>.fetch_more(...), x.set(...), ui.copy, task.answer, assign.start, port.set).`,
   };
 };
 

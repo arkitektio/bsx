@@ -12,8 +12,11 @@ import {
   classNameSchema,
   contentSchema,
   disabledSchema,
+  focusEventProps,
+  keyEventProps,
   numberSchema,
   orientationSchema,
+  pointerEventProps,
 } from '../props';
 import {iconNameSchema} from './icons';
 
@@ -48,6 +51,8 @@ export const formContracts = {
         children: contentSchema,
         icon: iconNameSchema.describe('Icon rendered before the label.'),
         onClick: actionProp('Runs when the button is clicked.'),
+        ...focusEventProps,
+        ...pointerEventProps,
         className: classNameSchema,
         variant: buttonVariantSchema,
         size: buttonSizeSchema,
@@ -83,7 +88,10 @@ export const formContracts = {
         disabled: disabledSchema,
         readOnly: boolSchema.describe('Show the value but refuse edits.'),
         fullWidth: boolSchema.describe('Stretch to the full width of the parent.'),
-        action: actionProp('Runs after each edit. Arguments may read event.value.'),
+        action: actionProp('Runs once edits pause (300 ms; set debounce or throttle to change it). Arguments may read event.value.'),
+        onSubmit: actionProp('Runs on Enter. Arguments may read event.value.'),
+        ...focusEventProps,
+        ...keyEventProps,
       })
       .describe('A single-line text input.'),
   },
@@ -100,7 +108,9 @@ export const formContracts = {
         className: classNameSchema,
         disabled: disabledSchema,
         readOnly: boolSchema.describe('Show the value but refuse edits.'),
-        onChange: actionProp('Runs after each edit. Arguments may read event.value.'),
+        onChange: actionProp('Runs once edits pause (300 ms; set debounce or throttle to change it). Arguments may read event.value.'),
+        ...focusEventProps,
+        ...keyEventProps,
       })
       .describe('A multi-line text input.'),
   },

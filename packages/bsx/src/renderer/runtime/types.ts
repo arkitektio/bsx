@@ -226,6 +226,9 @@ export type BlokScope = {
  * dependencies (so what a component subscribes to and what it reads cannot
  * drift), while inside an action callback it reads live store state.
  */
+/** What a local effect does to its local: `local.set`, `local.reset`, `local.toggle`. */
+export type BlokLocalOperation = 'set' | 'reset' | 'toggle';
+
 export type BlokResolutionContext = {
   readPath: (path: string) => unknown;
   /** The locals in scope that borrow an action's argument, by what they borrow (`BlokScope.likes`). */
@@ -242,6 +245,8 @@ export type BlokResolutionContext = {
   startRun?: () => unknown;
   /** Binds declared dependencies to agents (`<key>.pick(...)`, stored `deps.pick`); undefined where the host binds none. */
   pickDependencies?: BlokPickDependenciesHandler;
+  /** Writes a local in scope as `bind` would (`x.set(value)`, `x.reset()`, `x.toggle()`); undefined where nothing is written. */
+  writeLocal?: (operation: BlokLocalOperation, target: string, value?: unknown) => unknown;
   /** Writes the port a port blok is the widget of (`port.set(value)`, `port.clear()`, `port.reset()`, `port.touch()`); undefined outside a form. */
   writePort?: (operation: BlokPortOperation, value?: unknown) => unknown;
   /** Cancels, pauses, resumes, steps, interrupts or reruns `task` (`task.cancel()` and its kin); undefined where the host controls no task. */

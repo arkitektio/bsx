@@ -204,6 +204,8 @@ export type BlokVocabulary = {
   operators: Readonly<Record<string, string>>;
   callKinds: readonly string[];
   reservedCallKinds: readonly string[];
+  /** When callbacks and queries run (`calls.timing`): a query's debounce when it names none, in ms. */
+  timing: {props: readonly string[]; blur: string; queryDebounce: number};
   explicitId: RegExp;
   theme: VocabTheme;
   limits: VocabLimits;
@@ -456,6 +458,11 @@ export const parseVocabulary = (raw: unknown): BlokVocabulary => {
     operators,
     callKinds: Object.keys(object(calls.kinds, 'calls.kinds')),
     reservedCallKinds: Object.keys(object(calls.reserved_kinds, 'calls.reserved_kinds')),
+    timing: {
+      props: strings(object(calls.timing, 'calls.timing').props, 'calls.timing.props'),
+      blur: string(object(calls.timing, 'calls.timing').blur, 'calls.timing.blur'),
+      queryDebounce: number(object(calls.timing, 'calls.timing').query_debounce, 'calls.timing.query_debounce'),
+    },
     explicitId: new RegExp(string(storedTree.explicit_id, 'stored_tree.explicit_id')),
     theme: {
       colourRoles: strings(theme.colour_roles, 'theme.colour_roles'),

@@ -1,6 +1,7 @@
 import * as React from 'react';
 import {parse, type OperationDefinitionNode} from 'graphql';
 import {describeError} from '../../platform';
+import {loadVocabulary} from '../../spec/vocabulary';
 import {useBlokRuntimeStoreApi} from './context';
 import {useResolvedArguments} from './hooks';
 import type {BlokSourceStatus} from './status';
@@ -43,6 +44,8 @@ export type BlokQuery = {
   poll?: number | null;
   /** The list field (a dotted path into the data) `query.fetch_more` appends new pages to. */
   more?: string | null;
+  /** Milliseconds its variables stay unchanged before it re-runs; the vocabulary's default when null. */
+  debounce?: number | null;
 };
 
 export type BlokSubscription = {
@@ -52,6 +55,7 @@ export type BlokSubscription = {
   variables?: readonly BlokActionArgument[] | null;
   keep?: number | null;
   history?: string | null;
+  debounce?: number | null;
 };
 
 export type BlokReadSink = {
@@ -163,6 +167,27 @@ const argumentReadsThen = (argument: BlokActionArgument): boolean => {
   return nested.some(argumentReadsThen);
 };
 
+/**
+ * `key` once it stayed the same for `ms`: what a debounced read runs on. The first key it can
+ * run with goes at once; so does every key while it cannot run.
+ */
+const useSettledKey = (key: string, ms: number | null | undefined, ready: boolean): string => {
+  const wait = ms ?? loadVocabulary().timing.queryDebounce;
+  const [settled, setSettled] = React.useState(key);
+  const readyOnce = React.useRef(false);
+  const immediate = wait <= 0 || !ready || !readyOnce.current;
+  React.useEffect(() => {
+    if (ready) readyOnce.current = true;
+    if (immediate) {
+      setSettled(key);
+      return;
+    }
+    const timer = setTimeout(() => setSettled(key), wait);
+    return () => clearTimeout(timer);
+  }, [immediate, key, ready, wait]);
+  return immediate ? key : settled;
+};
+
 /** Whether a declared read passes `then` through its variables: only then can it ask for the past. */
 export const readsThen = (variables: readonly BlokActionArgument[] | null | undefined): boolean =>
   (variables ?? []).some(argumentReadsThen);
@@ -230,10 +255,14 @@ const QueryRunner = ({
   const recordRef = React.useRef<BlokQueryRecord>(IDLE_QUERY);
   // Bumped by every full (re)run: a page fetched for older variables is dropped.
   const generationRef = React.useRef(0);
+  const inFlightRef = React.useRef(false);
 
   const variablesReady = resolved.status.status !== 'pending' && resolved.status.status !== 'failed';
   const variables = React.useMemo(() => asVariables(resolved.values), [resolved.values]);
-  const variablesKey = JSON.stringify(variables);
+  const typedKey = JSON.stringify(variables);
+  const required = React.useMemo(() => requiredVariables(query.document), [query.document]);
+  const runnable = variablesReady && !required.some(name => variables[name] == null);
+  const variablesKey = useSettledKey(typedKey, query.debounce, runnable);
   // A query whose variables do not read `then` cannot ask for the past: it shows current data, stale.
   const currentOnly = travelling && !readsThen(query.variables);
 
@@ -312,18 +341,35 @@ const QueryRunner = ({
     const hasAnswer = previous.status === 'ready' || previous.status === 'stale';
     // A refetch, or new variables over an answer, never suspends: the last answer shows meanwhile.
     write(hasAnswer ? {...previous, refetching: true, fetching_more: false} : IDLE_QUERY);
+    inFlightRef.current = true;
     executor.query(query.service, query.document, JSON.parse(variablesKey) as Record<string, unknown>, controller.signal).then(
       data => {
         if (controller.signal.aborted) return;
+        inFlightRef.current = false;
         write({status: currentOnly ? 'stale' : 'ready', value: data, error: null, refetching: false, fetching_more: false});
       },
       (error: unknown) => {
         if (controller.signal.aborted) return;
+        inFlightRef.current = false;
         write({...IDLE_QUERY, status: 'failed', error: describeError(error).message});
       },
     );
-    return () => controller.abort();
+    return () => {
+      inFlightRef.current = false;
+      controller.abort();
+    };
   }, [currentOnly, executor, finished, query.document, query.service, resolved.status, tick, variablesKey, variablesReady, write]);
+
+  // Waiting out its debounce: the last answer shows, refetching; typed back to what it shows, it is not.
+  React.useEffect(() => {
+    const shown = recordRef.current;
+    const answered = shown.status === 'ready' || shown.status === 'stale';
+    if (typedKey !== variablesKey && answered && !shown.refetching) {
+      write({...shown, refetching: true});
+    } else if (typedKey === variablesKey && answered && shown.refetching && !inFlightRef.current) {
+      write({...shown, refetching: false});
+    }
+  }, [typedKey, variablesKey, write]);
 
   React.useEffect(() => {
     if (!query.poll || query.poll <= 0) return;
@@ -355,8 +401,8 @@ const SubscriptionRunner = ({subscription, executor}: {subscription: BlokSubscri
   );
   const [attempt, setAttempt] = React.useState(0);
   const recordRef = React.useRef<BlokSubscriptionRecord>({status: 'pending', value: null, error: null});
-  const variablesKey = JSON.stringify(asVariables(resolved.values));
   const variablesReady = resolved.status.status !== 'pending' && resolved.status.status !== 'failed';
+  const variablesKey = useSettledKey(JSON.stringify(asVariables(resolved.values)), subscription.debounce, variablesReady);
 
   const write = React.useCallback(
     (record: BlokSubscriptionRecord) => {

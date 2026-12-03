@@ -1,5 +1,6 @@
 import {BlokPropSchemas, markBindSchema, markPortSchema, markStructureSchema} from '../renderer/runtime/schemas';
 import {ITEM_KEY, TEXT_PORT, type SpecPort} from '../spec/ports';
+import type {BlokEventField} from '../renderer/runtime/components';
 import * as z from 'zod';
 
 /**
@@ -22,6 +23,43 @@ import * as z from 'zod';
 /** A click/change handler. Always build action props with this. */
 export const actionProp = (description: string) =>
   BlokPropSchemas.Action.optional().describe(description);
+
+/** What `onKeyDown` / `onKeyUp` are called with. */
+export const keyEventFields: readonly BlokEventField[] = [
+  {key: 'key', port: {kind: 'STRING'}, description: 'The key, as the browser names it (Enter, Escape, a).'},
+  {key: 'shift', port: {kind: 'BOOL'}, description: 'Shift was held.'},
+  {key: 'ctrl', port: {kind: 'BOOL'}, description: 'Control was held.'},
+  {key: 'alt', port: {kind: 'BOOL'}, description: 'Alt was held.'},
+  {key: 'meta', port: {kind: 'BOOL'}, description: 'Meta (Cmd) was held.'},
+];
+
+export const keyEventProps = {
+  onKeyDown: actionProp('Runs when a key goes down while it, or something in it, has focus. Arguments may read event.key, event.shift, event.ctrl, event.alt, event.meta.'),
+  onKeyUp: actionProp('Runs when a key comes up while it, or something in it, has focus. Arguments may read event.key and the modifiers.'),
+  keys: z
+    .string()
+    .optional()
+    .describe('The keys onKeyDown and onKeyUp run for, space-separated as the browser names them (`Enter Escape`); every key when left out.'),
+};
+export const focusEventProps = {
+  onFocus: actionProp('Runs when it, or something in it, gains focus.'),
+  onBlur: actionProp('Runs when focus leaves it.'),
+};
+export const pointerEventProps = {
+  onPointerEnter: actionProp('Runs when the pointer enters it.'),
+  onPointerLeave: actionProp('Runs when the pointer leaves it.'),
+};
+/** The events of a plain element (`div`, `p`, `span`). */
+export const elementEventProps = {
+  onClick: actionProp('Runs when it is clicked.'),
+  onDoubleClick: actionProp('Runs when it is double-clicked.'),
+  onContextMenu: actionProp('Runs on a right click (the browser menu stays closed).'),
+  ...pointerEventProps,
+  ...focusEventProps,
+  ...keyEventProps,
+  onVisible: actionProp('Runs each time it scrolls into view: at the end of a list, it fetches more.'),
+};
+export const keyEvents = {onKeyDown: keyEventFields, onKeyUp: keyEventFields};
 
 export const describedString = (description: string) =>
   z.string().optional().describe(description);

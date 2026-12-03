@@ -80,6 +80,8 @@ const DEPENDENCIES_COMPONENT = 'dependencies';
 const BLOK_COMPONENT = 'Blok';
 const LIKE_PROP = 'like';
 export const QUERY_SUGAR: Readonly<Record<string, string>> = {refetch: REFETCH_FUNCTION, fetch_more: FETCH_MORE_FUNCTION};
+/** `x.<verb>(...)`: the effect each verb on a local desugars to. */
+export const LOCAL_SUGAR: Readonly<Record<string, string>> = {set: 'local.set', reset: 'local.reset', toggle: 'local.toggle'};
 
 const isQuerySugar = (call: CallExpr): boolean =>
   call.callee.length === 3 && (call.callee[0] === 'queries' || call.callee[0] === 'subscriptions') && call.callee[2] in QUERY_SUGAR;
@@ -638,7 +640,7 @@ class Lowering {
       case 'call': {
         const agent = this.agentCall(expression);
         if (agent) return {key, agent_call: agent};
-        const effect = this.pickEffect(expression) ?? this.queryEffect(expression);
+        const effect = this.pickEffect(expression) ?? this.queryEffect(expression) ?? this.localEffect(expression);
         if (effect) return {key, util_call: effect};
         return {key, util_call: this.utilCall(expression, true)};
       }
@@ -740,6 +742,35 @@ class Lowering {
     }
     if (!variables.length) return {operation: FETCH_MORE_FUNCTION, arguments: [named]};
     return {operation: FETCH_MORE_FUNCTION, arguments: [named, {key: 'variables', value_dict: variables}]};
+  }
+
+  /** `x.set(...)` / `x.reset()` / `x.toggle()`: its head is a name no root, function namespace or `<dependencies>` key takes. */
+  private isLocalEffect(call: CallExpr): boolean {
+    const {callee} = call;
+    const head = callee[0];
+    return (
+      callee.length >= 2 &&
+      Object.hasOwn(LOCAL_SUGAR, callee[callee.length - 1]) &&
+      !this.vocabulary.reserved.has(head) &&
+      !this.vocabulary.functionNamespaces.includes(head) &&
+      !this.markup.references.has(head)
+    );
+  }
+
+  /** `x.set(value)` / `x.reset()` / `x.toggle()` as its effect, or null. */
+  private localEffect(call: CallExpr): BlokUtilCall | null {
+    if (!this.isLocalEffect(call)) return null;
+    const verb = call.callee[call.callee.length - 1];
+    const named: BlokActionArgument = {key: 'local', value_literal: call.callee.slice(0, -1).join('.')};
+    if (verb !== 'set') {
+      if (call.arguments.length) throw this.fail('expr.arguments', call.offset, {function: calleeName(call), detail: `${verb} takes no arguments`});
+      return {operation: LOCAL_SUGAR[verb], arguments: [named]};
+    }
+    const [only] = call.arguments;
+    if (call.arguments.length !== 1 || (only.name !== null && only.name !== 'value')) {
+      throw this.fail('expr.arguments', call.offset, {function: calleeName(call), detail: 'set takes the value: set(value)'});
+    }
+    return {operation: LOCAL_SUGAR[verb], arguments: [named, this.argument('value', only.value)]};
   }
 
   private utilCall(call: CallExpr, effectAllowed: boolean): BlokUtilCall {
@@ -850,7 +881,7 @@ class Lowering {
     }
     if (expression.type === 'call') {
       const fn = this.view.functions.get(calleeName(expression));
-      if (isAgentCallName(expression) || isQuerySugar(expression) || fn?.effect) {
+      if (isAgentCallName(expression) || isQuerySugar(expression) || this.isLocalEffect(expression) || fn?.effect) {
         throw this.fail('let.value', expression.offset, {name: this.letName, problem: `is a callback (${calleeName(expression)}(...)), not a value`});
       }
     }
@@ -859,7 +890,7 @@ class Lowering {
 
   private checkPure(expression: Expr, offset: number, text: boolean): void {
     if (expression.type === 'call') {
-      if (isAgentCallName(expression) || isQuerySugar(expression)) {
+      if (isAgentCallName(expression) || isQuerySugar(expression) || this.isLocalEffect(expression)) {
         if (text) throw this.fail('bsx.text_callback', offset);
         throw this.fail('callback.nested', expression.offset, {what: `${calleeName(expression)}(...)`});
       }

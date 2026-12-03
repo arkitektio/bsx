@@ -12,8 +12,11 @@ type BaseEntry = SpecComponentJson & {group: string};
 
 const shipped = new Map((baseCatalogJson.components as unknown as BaseEntry[]).map(component => [component.name, component]));
 
-const asContract = (entry: BaseEntry): SpecComponentJson =>
-  Object.fromEntries(Object.entries(entry).filter(([key]) => !(SPEC_OWNED as readonly string[]).includes(key))) as SpecComponentJson;
+/** The entry without what the spec owns, a prop's `since` included. */
+const asContract = (entry: BaseEntry): SpecComponentJson => {
+  const contract = Object.fromEntries(Object.entries(entry).filter(([key]) => !(SPEC_OWNED as readonly string[]).includes(key))) as SpecComponentJson;
+  return {...contract, props: contract.props.map(({since: _since, ...prop}: SpecComponentJson['props'][number] & {since?: number}) => prop)};
+};
 
 describe('the families of the base catalog', () => {
   it('are what the spec\'s base catalog says, component for component', () => {

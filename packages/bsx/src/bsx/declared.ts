@@ -351,6 +351,8 @@ export type DeclaredQuery = {
   variables: BlokActionArgument[];
   poll?: number | null;
   more?: string | null;
+  /** Milliseconds its variables stay unchanged before it re-runs; the vocabulary's default when absent. */
+  debounce?: number | null;
 };
 
 /** A declared stream as the wire's `BlokSubscriptionInput` spells it. */
@@ -361,17 +363,19 @@ export type DeclaredSubscription = {
   variables: BlokActionArgument[];
   keep?: number | null;
   history?: string | null;
+  debounce?: number | null;
 };
 
 const READ_FIELDS: Readonly<Record<string, readonly string[]>> = {
-  [QUERY_COMPONENT]: ['poll', 'more'],
-  [SUBSCRIPTION_COMPONENT]: ['keep', 'history'],
+  [QUERY_COMPONENT]: ['poll', 'more', 'debounce'],
+  [SUBSCRIPTION_COMPONENT]: ['keep', 'history', 'debounce'],
 };
 const REQUIRED_READ_PROPS = [NAME_PROP, 'service', 'document'];
 
 const readFieldProblem = (component: string, key: string, value: unknown): string | null => {
   if (!(READ_FIELDS[component] ?? []).includes(key)) return `${key}: Extra inputs are not permitted`;
   if (key === 'poll' && !(typeof value === 'number' && value > 0)) return 'poll: Input should be a number greater than 0';
+  if (key === 'debounce' && !(typeof value === 'number' && Number.isInteger(value) && value >= 0)) return 'debounce: Input should be an integer of at least 0';
   if (key === 'keep' && !(typeof value === 'number' && Number.isInteger(value) && value >= 1)) return 'keep: Input should be an integer of at least 1';
   if ((key === 'more' || key === 'history') && typeof value !== 'string') return `${key}: Input should be a valid string`;
   return null;

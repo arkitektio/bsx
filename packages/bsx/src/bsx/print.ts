@@ -15,6 +15,7 @@ import {
   FOREACH_INDEX_PROP,
   FOREACH_LET_PROP,
   LEGACY_IMPLICIT_TEXTS,
+  LOCAL_SUGAR,
   PICK_FUNCTION,
   TEXT_NODE,
   TEXT_VALUE,
@@ -277,7 +278,7 @@ class Printer {
     }
     if (prop.util_call) {
       const call = prop.util_call;
-      const sugar = this.pickSugar(call) ?? this.querySugar(call);
+      const sugar = this.pickSugar(call) ?? this.querySugar(call) ?? this.localSugar(call);
       if (sugar !== null) return `${key}={${sugar}}`;
       if (key === CLASS_NAME && call.operation === CLASSES_FUNCTION && call.arguments?.length === 1) {
         const values = call.arguments[0];
@@ -328,6 +329,32 @@ class Printer {
       }
     }
     return `queries.${named.value_literal}.fetch_more(${variables.join(', ')})`;
+  }
+
+  /** `local.set` / `local.reset` / `local.toggle` as BSX writes them (`x.set(v)`), or null when the call is not one the sugar spells. */
+  private localSugar(call: BlokUtilCall): string | null {
+    const verb = Object.keys(LOCAL_SUGAR).find(candidate => LOCAL_SUGAR[candidate] === call.operation);
+    const args = call.arguments ?? [];
+    if (verb === undefined || !args.length || args[0].key !== 'local') return null;
+    const named = args[0];
+    const target = named.value_literal;
+    if (typeof target !== 'string') return null;
+    if (named.value_path != null || named.util_call != null || named.agent_call != null || named.value_list != null || named.value_dict != null) {
+      return null;
+    }
+    const parts = target.split('.');
+    const vocabulary = loadVocabulary();
+    if (
+      !parts.every(part => IDENTIFIER.test(part)) ||
+      vocabulary.reserved.has(parts[0]) ||
+      vocabulary.functionNamespaces.includes(parts[0]) ||
+      this.references.has(parts[0])
+    ) {
+      return null;
+    }
+    if (verb !== 'set') return args.length === 1 ? `${target}.${verb}()` : null;
+    if (args.length !== 2 || args[1].key !== 'value') return null;
+    return `${target}.set(${this.argument(args[1], 0)})`;
   }
 
   /** The keys of the `<dependencies>` the tree declares: what it reads through, bare. */

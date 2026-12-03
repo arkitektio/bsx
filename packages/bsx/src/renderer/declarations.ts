@@ -71,6 +71,7 @@ export type BlokDeclaredRead = {
   more?: string | null;
   keep?: number | null;
   history?: string | null;
+  debounce?: number | null;
 };
 
 /**
@@ -122,6 +123,7 @@ export const treeQueries = (roots: ReadonlyArray<unknown> | unknown): BlokQuery[
     variables: variablesOf(query.variables),
     poll: query.poll ?? null,
     more: query.more ?? null,
+    debounce: query.debounce ?? null,
   }));
 
 /** The streams a blok declares: its `<Blok>`'s `<subscription>` children. */
@@ -133,6 +135,7 @@ export const treeSubscriptions = (roots: ReadonlyArray<unknown> | unknown): Blok
     variables: variablesOf(subscription.variables),
     keep: subscription.keep ?? null,
     history: subscription.history ?? null,
+    debounce: subscription.debounce ?? null,
   }));
 
 /** The names `into` gives a task call's record, in the tree. */
