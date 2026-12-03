@@ -1,3 +1,11 @@
+# [7.3.0](https://github.com/arkitektio/bsx/compare/v7.2.0...v7.3.0) (2026-12-03)
+
+
+### Features
+
+* blok language minor 11: local effects, debounce/throttle, HTML events ([46fc749](https://github.com/arkitektio/bsx/commit/46fc749e5c72cc51867844b35707b5084870a023))
+* components keep their own view state for the host (BlokRenderer viewState) ([1c8e644](https://github.com/arkitektio/bsx/commit/1c8e64461452570c7feddd2ef6eee04a47f91748))
+
 # [7.2.0](https://github.com/arkitektio/bsx/compare/v7.1.0...v7.2.0) (2026-12-01)
 
 
