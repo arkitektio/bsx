@@ -73,6 +73,7 @@ const TabsRender: BlokRender<Contracts['Tabs']> = ({buildChild, component, schem
     const onChange = useEventAction(blok.onChange);
 
     const controlled = useControlledValue<string>({
+      remember: component.id,
       bind,
       value,
       defaultValue,
@@ -145,6 +146,7 @@ const AccordionRender: BlokRender<Contracts['Accordion']> = ({buildChild, compon
     const onChange = useEventAction(blok.onChange);
 
     const single = useControlledValue<string>({
+      remember: component.id,
       bind: multiple ? undefined : bind,
       value: undefined,
       defaultValue,
@@ -152,6 +154,7 @@ const AccordionRender: BlokRender<Contracts['Accordion']> = ({buildChild, compon
       parse: asString,
     });
     const many = useControlledValue<string[]>({
+      remember: `${component.id}#many`,
       bind: multiple ? bind : undefined,
       value: undefined,
       defaultValue: defaultValue ? [defaultValue] : undefined,
@@ -243,6 +246,7 @@ const CollapsibleRender: BlokRender<Contracts['Collapsible']> = ({buildChild, co
     const onChange = useEventAction(blok.onChange);
 
     const controlled = useControlledValue<boolean>({
+      remember: component.id,
       bind,
       value: open,
       defaultValue: defaultOpen,

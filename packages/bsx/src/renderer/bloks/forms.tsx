@@ -176,6 +176,7 @@ const InputRender: BlokRender<Contracts['Input']> = ({component, schema}) => {
     const action = useEventAction(blok.action);
 
     const controlled = useControlledValue<string>({
+      remember: component.id,
       bind,
       value,
       defaultValue,
@@ -214,6 +215,7 @@ const TextareaRender: BlokRender<Contracts['Textarea']> = ({component, schema}) 
     const onChange = useEventAction(blok.onChange);
 
     const controlled = useControlledValue<string>({
+      remember: component.id,
       bind,
       value,
       defaultValue,
@@ -267,6 +269,7 @@ const booleanControlRender =
       const checks = useChecks(useValue(blok.checks));
 
       const controlled = useControlledValue<boolean>({
+        remember: component.id,
         bind,
         value: checked,
         defaultValue: defaultChecked,
@@ -328,6 +331,7 @@ const SliderRender: BlokRender<Contracts['Slider']> = ({component, schema}) => {
     React.useEffect(() => () => sendChange.cancel(), [sendChange]);
 
     const controlled = useControlledValue<number>({
+      remember: component.id,
       bind,
       value,
       defaultValue,
@@ -383,6 +387,7 @@ const RadioGroupRender: BlokRender<Contracts['RadioGroup']> = ({buildChild, comp
     const onChange = useEventAction(blok.onChange);
 
     const controlled = useControlledValue<string>({
+      remember: component.id,
       bind,
       value,
       defaultValue,
@@ -438,6 +443,7 @@ const SelectRender: BlokRender<Contracts['Select']> = ({buildChild, component, s
     const onChange = useEventAction(blok.onChange);
 
     const controlled = useControlledValue<string>({
+      remember: component.id,
       bind,
       value,
       defaultValue,
@@ -535,6 +541,7 @@ const ToggleRender: BlokRender<Contracts['Toggle']> = ({component, schema}) => {
     const onChange = useEventAction(blok.onChange);
 
     const controlled = useControlledValue<boolean>({
+      remember: component.id,
       bind,
       value: pressed,
       defaultValue: defaultPressed,
@@ -572,6 +579,7 @@ const ToggleGroupRender: BlokRender<Contracts['ToggleGroup']> = ({buildChild, co
     const onChange = useEventAction(blok.onChange);
 
     const single = useControlledValue<string>({
+      remember: component.id,
       bind: multiple ? undefined : bind,
       value: undefined,
       defaultValue: undefined,
@@ -579,6 +587,7 @@ const ToggleGroupRender: BlokRender<Contracts['ToggleGroup']> = ({buildChild, co
       parse: asString,
     });
     const many = useControlledValue<string[]>({
+      remember: `${component.id}#many`,
       bind: multiple ? bind : undefined,
       value: undefined,
       defaultValue: undefined,
@@ -654,6 +663,7 @@ const InputOTPRender: BlokRender<Contracts['InputOTP']> = ({component, schema}) 
 
     const slots = Math.max(1, Math.trunc(length ?? 6));
     const controlled = useControlledValue<string>({
+      remember: component.id,
       bind,
       value: undefined,
       defaultValue: undefined,
@@ -765,6 +775,7 @@ const CalendarRender: BlokRender<Contracts['Calendar']> = ({component, schema}) 
     const onChange = useEventAction(blok.onChange);
 
     const controlled = useControlledValue<string>({
+      remember: component.id,
       bind,
       value,
       defaultValue,
@@ -811,7 +822,7 @@ const ComboboxRender: BlokRender<Contracts['Combobox']> = ({component, schema}) 
   const onChange = useEventAction(blok.onChange);
   const [open, setOpen] = React.useState(false);
 
-  const controlled = useControlledValue<string>({bind, value, defaultValue, fallback: '', parse: asString});
+  const controlled = useControlledValue<string>({remember: component.id, bind, value, defaultValue, fallback: '', parse: asString});
   const picked = options.find(option => option.value === controlled.value);
 
   return (
@@ -869,7 +880,7 @@ const DatePickerRender: BlokRender<Contracts['DatePicker']> = ({component, schem
   const onChange = useEventAction(blok.onChange);
   const [open, setOpen] = React.useState(false);
 
-  const controlled = useControlledValue<string>({bind, value, defaultValue, fallback: '', parse: asString});
+  const controlled = useControlledValue<string>({remember: component.id, bind, value, defaultValue, fallback: '', parse: asString});
   const picked = parseIsoDate(controlled.value);
 
   return (

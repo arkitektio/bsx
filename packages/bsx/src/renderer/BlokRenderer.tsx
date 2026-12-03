@@ -8,6 +8,7 @@ import {BlokSceneControlsProvider, BlokSceneFillProvider} from './bloks/scene/ho
 import {useBlokCatalog} from './catalog';
 import {invokeBlokFunction} from './functions/v2/handler';
 import {BlokComponentStateContext, type BlokComponentStateStore} from './persist';
+import {BlokViewStateContext, type BlokViewStateStore} from './viewState';
 import {drawnChildren} from './bloks/control';
 import {treeQueries, treeSubscriptions} from './declarations';
 import {
@@ -111,6 +112,13 @@ type BlokRendererProps = {
   controlTask?: (operation: BlokTaskControl) => unknown;
   /** Where `persist` components keep their state by id; none: they keep nothing. */
   componentState?: BlokComponentStateStore | null;
+  /**
+   * Where components keep the state they own (the tab a `Tabs` is on, the
+   * text in an unbound input) for the host to show again when the blok is
+   * opened where it was left (`./viewState.ts`); none: they keep nothing.
+   * Read when a component mounts.
+   */
+  viewState?: BlokViewStateStore | null;
   children?: React.ReactNode;
 };
 
@@ -193,6 +201,7 @@ export default function BlokRenderer({
   writePort,
   controlTask,
   componentState = null,
+  viewState = null,
   children,
 }: BlokRendererProps) {
   const providedCatalog = useBlokCatalog();
@@ -386,6 +395,7 @@ export default function BlokRenderer({
   if (embedded) {
     return (
       <BlokComponentStateContext.Provider value={componentState}>
+    <BlokViewStateContext.Provider value={viewState}>
       <BlokRuntimeProvider store={runtimeStore}>
         <BlokTreeProvider tree={tree}>
           {children}
@@ -401,12 +411,14 @@ export default function BlokRenderer({
           </BlokNodeErrorSurface.Provider>
         </BlokTreeProvider>
       </BlokRuntimeProvider>
-      </BlokComponentStateContext.Provider>
+      </BlokViewStateContext.Provider>
+    </BlokComponentStateContext.Provider>
     );
   }
 
   return (
     <BlokComponentStateContext.Provider value={componentState}>
+    <BlokViewStateContext.Provider value={viewState}>
     <BlokRuntimeProvider store={runtimeStore}>
       <BlokTreeProvider tree={tree}>
         {syncs}
@@ -456,6 +468,7 @@ export default function BlokRenderer({
         </BlokSceneControlsProvider>
       </BlokTreeProvider>
     </BlokRuntimeProvider>
+    </BlokViewStateContext.Provider>
     </BlokComponentStateContext.Provider>
   );
 }

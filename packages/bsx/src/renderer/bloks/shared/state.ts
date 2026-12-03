@@ -1,5 +1,6 @@
 import * as React from 'react';
-import {useBinding} from '../../runtime';
+import {runtimeIdOf, useBinding, useBlokItemKeys} from '../../runtime';
+import {BlokViewStateContext} from '../../viewState';
 
 /**
  * The `bind` / `value` / `defaultValue` triad every form control shares.
@@ -11,7 +12,10 @@ import {useBinding} from '../../runtime';
  *   stays controlled even while the path is still empty (falling back to
  *   `defaultValue`), so the control never flips from uncontrolled to
  *   controlled mid-life;
- * - with neither, the control is uncontrolled and holds its own state.
+ * - with neither, the control is uncontrolled and holds its own state; given
+ *   `remember` (its node id), that state is kept in the host's view state
+ *   (`../../viewState.ts`), so the blok opened again where it was left shows
+ *   it as it was.
  *
  * `setValue` always writes through to the binding when there is one. Callers
  * fire their change action *after* it, so an action argument reading the bound
@@ -30,10 +34,18 @@ export const useControlledValue = <T,>(options: {
   fallback: T;
   /** Coerces a raw data-model value into the control's value type. */
   parse: (raw: unknown) => T;
+  /** The node id the control's own state is kept under in the host's view state; none: it keeps nothing. */
+  remember?: string;
 }): ControlledValue<T> => {
-  const {bind, defaultValue, fallback, parse, value} = options;
+  const {bind, defaultValue, fallback, parse, value, remember} = options;
   const binding = useBinding(bind);
-  const [localValue, setLocalValue] = React.useState<T>(() => defaultValue ?? fallback);
+  const viewState = React.useContext(BlokViewStateContext);
+  const itemKeys = useBlokItemKeys();
+  const keptAs = viewState && remember !== undefined ? runtimeIdOf(remember, itemKeys) : null;
+  const [localValue, setLocalValue] = React.useState<T>(() => {
+    const kept = keptAs !== null ? viewState?.read(keptAs) : undefined;
+    return kept !== undefined ? parse(kept) : (defaultValue ?? fallback);
+  });
 
   const boundValue = binding
     ? binding.value == null
@@ -48,11 +60,12 @@ export const useControlledValue = <T,>(options: {
     (next: T) => {
       if (!isControlled) {
         setLocalValue(next);
+        if (keptAs !== null) viewState?.write(keptAs, next);
       }
 
       binding?.setValue(next);
     },
-    [binding, isControlled],
+    [binding, isControlled, keptAs, viewState],
   );
 
   return {
