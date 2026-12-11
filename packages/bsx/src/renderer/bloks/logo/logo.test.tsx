@@ -145,7 +145,7 @@ describe('paint', () => {
     expect(svg.hasAttribute('data-logo-palette')).toBe(true);
   });
 
-  it('draws the spectral pens, not their soft roles', () => {
+  it('draws the spectral pens and their soft pens', () => {
     const shapes = [
       circle('green', {fill: 'spectrum-green', stroke: 'spectrum-violet'}),
       circle('soft', {fill: 'spectrum-green-soft'}),
@@ -155,7 +155,7 @@ describe('paint', () => {
     const [green, soft] = [...document.querySelectorAll('svg circle')];
     expect(green.getAttribute('fill')).toBe('var(--logo-spectrum-green)');
     expect(green.getAttribute('stroke')).toBe('var(--logo-spectrum-violet)');
-    expect(soft.getAttribute('fill')).toBe('var(--logo-ink)');
+    expect(soft.getAttribute('fill')).toBe('var(--logo-spectrum-green-soft)');
   });
 
   it('keeps an action logo a tree this catalog knows, its shapes placed under it', () => {
