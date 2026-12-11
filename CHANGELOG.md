@@ -1,3 +1,11 @@
+# [7.4.0](https://github.com/arkitektio/bsx/compare/v7.3.0...v7.4.0) (2026-12-11)
+
+
+### Features
+
+* DependencyAction host slot; open (*) structure ports display by the value's identifier ([bc8d38b](https://github.com/arkitektio/bsx/commit/bc8d38bb5fc08172f3393f9c57b76acc65fd1025))
+* logo tints and soft pens (blok language minor 12) ([681b6b1](https://github.com/arkitektio/bsx/commit/681b6b1735a2ea6bf989e9f2d6a681fe97932586))
+
 # [7.3.0](https://github.com/arkitektio/bsx/compare/v7.2.0...v7.3.0) (2026-12-03)
 
 
