@@ -12,6 +12,8 @@ export type DependencyAgent = {
   id: string;
   name?: string | null;
   connected: boolean;
+  /** WEBSOCKET, WEBHOOK or HUMAN (a person). */
+  kind?: string | null;
   app: { identifier: string };
   release: { version: string };
   user: { sub: string };
@@ -32,6 +34,9 @@ export type DependencyNode = {
   key: string;
   /** Why an assign would refuse it; null or absent when it is met. */
   unmet?: string | null;
+  /** Whether a person could do it instead ("Do it myself"), and if not, why. */
+  manualPossible?: boolean | null;
+  manualRefusal?: string | null;
   /** The dependency as declared, while its implementation still declares it. */
   dependency?: ListDependencyFragment | null;
   mappedAgents: DependencyBinding[];

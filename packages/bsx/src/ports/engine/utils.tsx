@@ -52,6 +52,20 @@ export const portToName = (port: LabellablePort): string => {
   return port.label || port.key;
 };
 
+/** A STRUCTURE port's identifier for any structure: the value names its own. */
+export const OPEN_IDENTIFIER = "*";
+
+/** The identifier a structure value is of: the port's, or for an open port the value's own. */
+export const structureIdentifier = (
+  port: { identifier?: string | null },
+  value: unknown,
+): string | undefined => {
+  if (port.identifier !== OPEN_IDENTIFIER) return port.identifier ?? undefined;
+  const named =
+    value != null && typeof value === "object" ? (value as { __identifier?: unknown }).__identifier : undefined;
+  return typeof named === "string" ? named : undefined;
+};
+
 /**
  * Human-readable name for a port's structure identifier, via the smart
  * registry's reverse lookup (descriptive names are given in linkers.tsx).
@@ -65,7 +79,9 @@ export const identifierToName = (
 
 export const portToLabel = (port: LabellablePort): string => {
   if (port.kind == PortKind.Structure)
-    return identifierToName(port.identifier, "Unknown Structure");
+    return port.identifier === OPEN_IDENTIFIER
+      ? "Anything"
+      : identifierToName(port.identifier, "Unknown Structure");
   if (port.kind == PortKind.List) {
     const firstChild = port.children?.at(0);
 

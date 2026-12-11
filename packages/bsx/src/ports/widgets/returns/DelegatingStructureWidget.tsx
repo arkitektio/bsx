@@ -1,16 +1,11 @@
 import { portHost } from "../../host";
 import { type ReturnWidgetProps } from "../../engine/types";
+import { structureIdentifier } from "../../engine/utils";
 
 export const DelegatingStructureWidget = (props: ReturnWidgetProps) => {
-
-
-  const Widget = portHost().useDisplayComponent(props.port.identifier ?? "");
-
-  if (!props.value) {
-    return (
-      <div className="text-xs"> No Value received {props.port.identifier}</div>
-    );
-  }
+  // An open port (`*`): the value says what it is.
+  const identifier = structureIdentifier(props.port, props.value);
+  const Widget = portHost().useDisplayComponent(identifier ?? "");
 
   const value = props.value;
   const object =
@@ -19,16 +14,10 @@ export const DelegatingStructureWidget = (props: ReturnWidgetProps) => {
       : undefined;
 
   if (object == null) {
-    return (
-      <div className="text-xs"> No Value received {props.port.identifier}</div>
-    );
+    return <div className="text-xs"> No Value received {identifier}</div>;
   }
 
-  return (
-    <Widget
-      id={String(object)}
-      small={true}
-      identifier={props.port.identifier}
-    />
-  );
+  if (!identifier) return <div className="text-xs"> {String(object)}</div>;
+
+  return <Widget id={String(object)} small={true} identifier={identifier} />;
 };

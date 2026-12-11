@@ -11,6 +11,8 @@ const POLL_MS = 10_000;
 const NODE = `
   key
   unmet
+  manualPossible
+  manualRefusal
   dependency { id key description appFilter versionFilter autoResolvable optional minViableInstances maxViableInstances singular }
 `;
 
@@ -20,7 +22,7 @@ const level = (below: number): string => `
   ${NODE}
   mappedAgents {
     agentId
-    agent { id name connected app { identifier } release { version } user { sub } }
+    agent { id name connected kind app { identifier } release { version } user { sub } }
     mappedImplementations {
       ${BINDING}
       ${below > 0 ? `resolvedDependencies { ${level(below - 1)} }` : ""}

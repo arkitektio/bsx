@@ -120,7 +120,7 @@ export const DependencySearchField = ({
   const requestRef = useRef(0);
 
   const host = portHost();
-  const { StructureDisplay } = host;
+  const { StructureDisplay, DependencyAction } = host;
   const run = host.useServiceQuery("rekuest");
   const search = (variables: Record<string, unknown>) =>
     run(AGENT_FOR_DEPENDENCY, variables).then((data) => (data.agents ?? []) as DependencyAgent[]);
@@ -357,6 +357,7 @@ export const DependencySearchField = ({
           </PopoverContent>
         </Popover>
         {complaint && <p className="text-xs text-destructive">{complaint}</p>}
+        {DependencyAction && node && <DependencyAction node={node} onPin={onPin} />}
       </div>
 
       {node?.mappedAgents.map((binding) => (

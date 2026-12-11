@@ -63,6 +63,16 @@ export type PortHost = {
    * blok is drawn with neither: its dependencies read unbound and its queries do not run.
    */
   PortBlokRenderer?: React.ComponentType<import('./widgets/custom/PortBlokWidget').PortBlokRendererProps>;
+  /**
+   * Drawn beside a dependency of a dry run, e.g. "Do it myself": the app pins what it offers with
+   * `onPin`. Left out, nothing is drawn.
+   */
+  DependencyAction?: React.ComponentType<DependencyActionProps>;
+};
+
+export type DependencyActionProps = {
+  node: import('./dependencies/tree').DependencyNode;
+  onPin: (pin: import('./dependencies/tree').ResolvedDependencyInput | undefined) => void;
 };
 
 const notConnected: ServiceQuery = async () => {

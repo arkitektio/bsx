@@ -9,7 +9,7 @@ import {
 } from "../../../vendor/core/ui/form";
 import { Input } from "../../../vendor/core/ui/input";
 import { type InputWidgetProps } from "../../engine/types";
-import { pathToName } from "../../engine/utils";
+import { OPEN_IDENTIFIER, pathToName } from "../../engine/utils";
 import { useFormContext } from "react-hook-form";
 
 /**
@@ -19,7 +19,7 @@ import { useFormContext } from "react-hook-form";
  */
 export const StructureWidget = (props: InputWidgetProps) => {
   const form = useFormContext();
-  const identifier = props.port.identifier;
+  const open = props.port.identifier === OPEN_IDENTIFIER;
 
   return (
     <FormField
@@ -29,24 +29,43 @@ export const StructureWidget = (props: InputWidgetProps) => {
         <FormItem>
           <FormLabel>{portLabel(props.port)}</FormLabel>
           <FormControl>
-            <Input
-              placeholder={`Id of the ${identifier ?? "structure"}`}
-              value={
+            {(() => {
+              const current =
                 field.value && typeof field.value === "object"
-                  ? String((field.value as { object?: unknown }).object ?? "")
+                  ? (field.value as { __identifier?: unknown; object?: unknown })
+                  : {};
+              // An open port (`*`) takes any structure: its kind is asked for too.
+              const identifier = open
+                ? typeof current.__identifier === "string"
+                  ? current.__identifier
                   : ""
-              }
-              onChange={(e) =>
+                : props.port.identifier;
+              const object = String(current.object ?? "");
+              const set = (nextIdentifier: string | null | undefined, nextObject: string) =>
                 field.onChange(
-                  e.target.value === ""
-                    ? undefined
-                    : { __identifier: identifier, object: e.target.value },
-                )
-              }
-              onBlur={field.onBlur}
-              name={field.name}
-              className="text-foreground"
-            />
+                  nextObject === "" ? undefined : { __identifier: nextIdentifier, object: nextObject },
+                );
+              return (
+                <div className="flex gap-2">
+                  {open && (
+                    <Input
+                      placeholder="@package/key"
+                      value={identifier ?? ""}
+                      onChange={(e) => set(e.target.value, object)}
+                      className="text-foreground"
+                    />
+                  )}
+                  <Input
+                    placeholder={`Id of the ${(!open && identifier) || "structure"}`}
+                    value={object}
+                    onChange={(e) => set(identifier, e.target.value)}
+                    onBlur={field.onBlur}
+                    name={field.name}
+                    className="text-foreground"
+                  />
+                </div>
+              );
+            })()}
           </FormControl>
           <FormDescription>{portDescription(props.port, props.widget)}</FormDescription>
           <FormMessage />
