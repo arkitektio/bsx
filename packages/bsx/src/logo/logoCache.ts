@@ -19,7 +19,7 @@ import { createKeyedStore } from "../cache/keyedStore";
  * Bumped when how a logo renders changes (the SVG components themselves), so
  * a drawing cached by an older Orkestrator is drawn again.
  */
-export const LOGO_RENDERER_VERSION = 2;
+export const LOGO_RENDERER_VERSION = 3;
 
 type StoredLogo = { key: string; svg: string };
 

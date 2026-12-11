@@ -1085,7 +1085,26 @@ class Checker {
     this.checkHostPart(node, ancestors);
     if (node.component === PICKER_COMPONENT) this.checkPicker(node);
     if (!isDeclaration(node)) this.checkTiming(node);
+    if (this.context === LOGO) this.checkTints(node);
     for (const prop of node.props ?? []) this.checkProp(node, prop, spec, scope);
+  }
+
+  /** A tint is a literal colour beside its paint's pen, which is what remains without it. */
+  private checkTints(node: BlokComponentNode): void {
+    const props = node.props ?? [];
+    for (const [paint, key] of Object.entries(this.vocabulary.theme.logoTintProps)) {
+      const tint = props.find(prop => prop.key === key);
+      if (!tint) continue;
+      const pen = props.find(prop => prop.key === paint);
+      const drawn = pen?.static_value;
+      const isPen = pen !== undefined && (drawn === undefined || drawn === null || (typeof drawn === 'string' && drawn.trim() !== 'none' && this.vocabulary.theme.logoPens.includes(drawn.trim())));
+      if (!isPen) {
+        this.add('palette.tint_alone', node.id, {component: node.component, prop: key, paint}, key);
+      }
+      const value = tint.static_value;
+      if (typeof value === 'string' && this.vocabulary.theme.logoTintPattern.test(value.trim())) continue;
+      this.add('palette.logo_tint', node.id, {component: node.component, prop: key, value: typeof value === 'string' ? value : what(tint)}, key);
+    }
   }
 
   /** `debounce` / `throttle`: literal milliseconds (`debounce="blur"` too), one of them. */

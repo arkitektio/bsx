@@ -18,6 +18,7 @@ import {
   type BlokRender,
   type BlokRenderArgs,
 } from '../../runtime';
+import {loadVocabulary} from '../../../spec/vocabulary';
 
 type Contracts = typeof logoContracts;
 
@@ -64,6 +65,17 @@ const usePaint = (value: string | undefined) => {
   return 'var(--logo-ink)';
 };
 
+const {logoTintPattern} = loadVocabulary().theme;
+
+/**
+ * A tint as drawn: `--tint-<what>` plus `data-tint-<what>`, which the host's stylesheet paints over
+ * the pen while the viewer shows logo colours. Anything but a literal colour is dropped.
+ */
+const tintOf = (what: 'fill' | 'stroke' | 'stop', value: unknown) =>
+  typeof value === 'string' && logoTintPattern.test(value.trim())
+    ? {attributes: {[`data-tint-${what}`]: ''}, style: {[`--tint-${what}`]: value.trim()} as React.CSSProperties}
+    : {attributes: {}, style: {}};
+
 type PresentationBlok = Blok<z.ZodObject<typeof presentationFields>>;
 
 const usePresentation = (blok: PresentationBlok) => {
@@ -78,13 +90,17 @@ const usePresentation = (blok: PresentationBlok) => {
     ? (requested as LogoAnimation)
     : undefined;
   const delay = useValue(blok.animateDelay);
-  const style: React.CSSProperties = {};
+  const fillTint = tintOf('fill', useValue(blok.fillTint));
+  const strokeTint = tintOf('stroke', useValue(blok.strokeTint));
+  const style: React.CSSProperties = {...fillTint.style, ...strokeTint.style};
   if (onClick) style.cursor = 'pointer';
   if (animate && delay !== undefined) style.animationDelay = `${Number(delay)}s`;
   return {
     animate,
     props: {
       'data-busy': pending ? '' : undefined,
+      ...fillTint.attributes,
+      ...strokeTint.attributes,
       fill,
       fillOpacity: useValue(blok.fillOpacity),
       fillRule: useValue(blok.fillRule),
@@ -251,8 +267,15 @@ const RadialGradientRender: BlokRender<Contracts['RadialGradient']> = args => {
 
 const StopRender: BlokRender<Contracts['Stop']> = ({component, schema}) => {
   const blok = useBlok(component, schema);
+  const tint = tintOf('stop', useValue(blok.stopTint));
   return (
-    <stop offset={useValue(blok.offset)} stopColor={usePaint(useValue(blok.stopColor))} stopOpacity={useValue(blok.stopOpacity)} />
+    <stop
+      offset={useValue(blok.offset)}
+      stopColor={usePaint(useValue(blok.stopColor))}
+      stopOpacity={useValue(blok.stopOpacity)}
+      {...tint.attributes}
+      style={Object.keys(tint.style).length ? tint.style : undefined}
+    />
   );
 };
 

@@ -14,10 +14,12 @@ import {actionProp, describedString} from '../props';
  * logo is `<Blok kind="action" context="logo">` and reads only `task`, the
  * viewer's last task of the action. Any panel may draw a `Logo` too.
  *
- * A logo paints with the viewer's pens only (vocabulary `theme.logo_pens`:
- * `ink`, `brand`, ..., the status roles `success`, `warning`, `info`), drawn
- * from the brand hue as `var(--logo-*)`, or with `url(#id)` into the drawing.
- * Anything else is drawn in `ink`; the server refuses it at save.
+ * A logo paints with the viewer's pens (vocabulary `theme.logo_pens`: `ink`,
+ * `brand`, ..., the status and spectrum roles and their `-soft`), drawn from
+ * the brand hue as `var(--logo-*)`, or with `url(#id)` into the drawing.
+ * Anything else is drawn in `ink`; the server refuses it at save. A paint may
+ * add a tint (`fillTint`, `strokeTint`, `stopTint`): a literal colour drawn
+ * over its pen while the viewer shows logo colours (`data-logo-tints`).
  *
  * A shape may `animate`. It plays while the logo is hovered, and while an
  * action logo's task runs (`[data-logo-active]`); see `index.css`.
@@ -50,11 +52,15 @@ const IN_SVG: BlokComponentPlacement = {context: 'logo', downstreamOf: [LOGO_ROO
 
 const PAINT_HELP = `${LOGO_PAINT_TOKENS.join(', ')} (the viewer's pens), or url(#gradient)`;
 
+const TINT_HELP = 'a literal colour (#e63946, rgb(...), hsl(...), oklch(...)) drawn over the pen while the viewer shows logo colours; needs';
+
 export const presentationFields = {
   fill: describedString(`Fill paint: ${PAINT_HELP}.`),
   fillOpacity: length('Fill opacity, 0 to 1.'),
   fillRule: z.enum(['nonzero', 'evenodd']).optional().describe('Which parts of a self-intersecting shape are inside.'),
+  fillTint: describedString(`Fill tint: ${TINT_HELP} fill.`),
   stroke: describedString(`Stroke paint: ${PAINT_HELP}.`),
+  strokeTint: describedString(`Stroke tint: ${TINT_HELP} stroke.`),
   strokeWidth: length('Stroke width, in user units.'),
   strokeOpacity: length('Stroke opacity, 0 to 1.'),
   strokeLinecap: z.enum(['butt', 'round', 'square']).optional().describe('How open line ends are drawn.'),
@@ -231,6 +237,7 @@ export const logoContracts = {
       .object({
         offset: length('Where along the gradient, 0 to 1 or a percentage.'),
         stopColor: describedString(`The colour at this stop: ${PAINT_HELP}.`),
+        stopTint: describedString(`Stop tint: ${TINT_HELP} stopColor.`),
         stopOpacity: length('The opacity at this stop, 0 to 1.'),
       })
       .describe('One colour stop of a gradient.'),

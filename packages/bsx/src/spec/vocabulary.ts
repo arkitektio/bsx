@@ -108,6 +108,10 @@ export type VocabTheme = {
   paletteRoleHints: Readonly<Record<string, string>>;
   logoPens: readonly string[];
   logoPaintProps: readonly string[];
+  /** Each paint prop's tint prop: a literal colour drawn over its pen. */
+  logoTintProps: Readonly<Record<string, string>>;
+  /** What a tint may be: a hex, `rgb()`, `hsl()` or `oklch()` colour. */
+  logoTintPattern: RegExp;
   /** Scene props painted with a theme colour role (resolved against the viewer's brand). */
   scenePaintProps: readonly string[];
   customVariants: readonly string[];
@@ -472,6 +476,8 @@ export const parseVocabulary = (raw: unknown): BlokVocabulary => {
       paletteRoleHints: stringMap(theme.palette_role_hints, 'theme.palette_role_hints'),
       logoPens: strings(theme.logo_pens, 'theme.logo_pens'),
       logoPaintProps: strings(theme.logo_paint_props, 'theme.logo_paint_props'),
+      logoTintProps: stringMap(object(theme.logo_tints, 'theme.logo_tints').props, 'theme.logo_tints.props'),
+      logoTintPattern: new RegExp(string(object(theme.logo_tints, 'theme.logo_tints').pattern, 'theme.logo_tints.pattern')),
       scenePaintProps: strings(theme.scene_paint_props, 'theme.scene_paint_props'),
       customVariants: strings(theme.custom_variants, 'theme.custom_variants'),
       dataAttributes: stringMap(theme.data_attributes, 'theme.data_attributes'),
