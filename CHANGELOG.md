@@ -1,3 +1,10 @@
+## [7.4.1](https://github.com/arkitektio/bsx/compare/v7.4.0...v7.4.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* an open (*) structure port takes a structure of any identifier ([dc7681b](https://github.com/arkitektio/bsx/commit/dc7681b323f6f4e675e29c6ae20648593eac0dc9))
+
 # [7.4.0](https://github.com/arkitektio/bsx/compare/v7.3.0...v7.4.0) (2026-12-11)
 
 
