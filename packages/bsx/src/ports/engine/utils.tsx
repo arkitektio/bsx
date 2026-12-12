@@ -67,6 +67,17 @@ export const structureIdentifier = (
 };
 
 /**
+ * What a structure value's `__identifier` must be: the port's, or for an open (`*`) port any
+ * identifier the value names (never the literal `*`).
+ */
+const structureIdentifierSchema = (identifier: string | null | undefined) =>
+  identifier === OPEN_IDENTIFIER ? z.string().min(1) : z.literal(identifier);
+
+/** The name a structure port asks for: "an image", or for an open port the fallback. */
+const structureName = (identifier: string | null | undefined, fallback: string) =>
+  identifier === OPEN_IDENTIFIER ? fallback : identifierToName(identifier, fallback);
+
+/**
  * Human-readable name for a port's structure identifier, via the smart
  * registry's reverse lookup (descriptive names are given in linkers.tsx).
  */
@@ -201,18 +212,18 @@ const buildPortZod = (port: LabellablePort): z.ZodTypeAny => {
     case PortKind.MemoryStructure:
       return nullish(
         z.object(
-          { __identifier: z.literal(port.identifier), object: z.string() },
+          { __identifier: structureIdentifierSchema(port.identifier), object: z.string() },
           {
-            message: `Please select a ${identifierToName(port.identifier, "memory structure")} for "${portName}"`,
+            message: `Please select a ${structureName(port.identifier, "memory structure")} for "${portName}"`,
           },
         ),
       );
     case PortKind.Structure:
       return nullish(
         z.object(
-          { __identifier: z.literal(port.identifier), object: z.string() },
+          { __identifier: structureIdentifierSchema(port.identifier), object: z.string() },
           {
-            message: `Please select a ${identifierToName(port.identifier, "structure")} for "${portName}"`,
+            message: `Please select a ${structureName(port.identifier, "structure")} for "${portName}"`,
           },
         ),
       );

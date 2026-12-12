@@ -284,6 +284,17 @@ describe("buildZodSchema", () => {
     expect(schema.safeParse({ name: "Ada", __identifier: "@x/other" }).success).toBe(false);
   });
 
+  it("takes a structure of the port's identifier, and of any identifier on an open (*) port", () => {
+    const image = { __identifier: "@mikro/image", object: "22" };
+    const exact = buildZodSchema([p({ kind: PortKind.Structure, key: "s", identifier: "@mikro/image" })]);
+    expect(exact.safeParse({ s: image }).success).toBe(true);
+    expect(exact.safeParse({ s: { ...image, __identifier: "@mikro/file" } }).success).toBe(false);
+
+    const open = buildZodSchema([p({ kind: PortKind.Structure, key: "s", identifier: "*" })]);
+    expect(open.safeParse({ s: image }).success).toBe(true);
+    expect(open.safeParse({ s: { ...image, __identifier: "" } }).success).toBe(false);
+  });
+
   it("carries no refinements, so extending with extra fields works", () => {
     const schema = buildZodSchema([
       p({ kind: PortKind.Int, key: "max", validators: [{ call: { operation: "x" } }] } as never),
