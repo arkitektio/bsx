@@ -21,6 +21,7 @@ export const threeScene = implementBlokCatalog(sceneCatalog, {
   OnClick: renders.OnClick,
   Placed: renders.Placed,
   Popout: renders.Popout,
+  Printable: renders.Printable,
   Robot: renders.Robot,
   Rotate: renders.Rotate,
   Route: renders.Route,

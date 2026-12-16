@@ -2,6 +2,7 @@ import {AnimateRender, AttachRender, BeamRender, GlowRender, MoveRender, RotateR
 import {OnClickRender, PopoutRender} from './interaction';
 import {ModelRender, RobotRender} from './Model';
 import {SceneRender} from './Scene';
+import {PrintableRender} from './Printable';
 import {TransformRender} from './Transform';
 
 export {SceneOwnerProvider, useSceneNotice, useSceneOverlay} from './context';
@@ -19,6 +20,7 @@ export const sceneRenders = {
   Model: ModelRender,
   Robot: RobotRender,
   Transform: TransformRender,
+  Printable: PrintableRender,
   Move: MoveRender,
   Rotate: RotateRender,
   Animate: AnimateRender,

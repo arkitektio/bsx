@@ -81,6 +81,21 @@ export const robotSchema = z
 const MODEL_PROP_KINDS = {src: 'ASSET'} as const;
 
 /* -------------------------------------------------------------------------- */
+/* Printable                                                                  */
+/* -------------------------------------------------------------------------- */
+
+export const printableSchema = z
+  .object({
+    file: z
+      .string()
+      .describe('The file to make the part from: a CAD asset its app registered (STEP, STL or 3MF), as in `{self.assets.holder_step}`.'),
+    label: describedString('What the part is called in the list of parts to make. Defaults to the asset\'s name.'),
+  })
+  .describe(
+    'A part to make: draws its children (what the part looks like) and lists the part beside the scene, its file to download.',
+  );
+
+/* -------------------------------------------------------------------------- */
 /* Transform                                                                  */
 /* -------------------------------------------------------------------------- */
 
@@ -267,6 +282,12 @@ export const sceneContracts = {
     acceptsChildren: true,
     placement: {context: 'scene', downstreamOf: ['Scene', 'Space']},
     schema: transformSchema,
+  },
+  Printable: {
+    acceptsChildren: true,
+    placement: {context: 'scene', downstreamOf: ['Scene', 'Space']},
+    propKinds: {file: 'ASSET'},
+    schema: printableSchema,
   },
   Move: {placement: IN_MODEL, schema: moveSchema},
   Rotate: {placement: IN_MODEL, schema: rotateSchema},
