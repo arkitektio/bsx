@@ -1,3 +1,10 @@
+# [7.5.0](https://github.com/arkitektio/bsx/compare/v7.4.1...v7.5.0) (2026-12-16)
+
+
+### Features
+
+* Printable, a part to make in a scene, and CAD assets (base catalog minor 8) ([fb5fb52](https://github.com/arkitektio/bsx/commit/fb5fb52b2b3e2c3e090921b9ae3c28313e6d6144))
+
 ## [7.4.1](https://github.com/arkitektio/bsx/compare/v7.4.0...v7.4.1) (2026-12-12)
 
 
