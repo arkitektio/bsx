@@ -1,10 +1,18 @@
 import type { ListDependencyFragment } from "../rekuest";
 
+/** A slot of the pinned agent under the name the implementation uses (`left` → `tray_a`). */
+export type SlotName = { name: string; slot: string };
+
 /** One level's pin: what an assign's `dependencies` take. */
 export type ResolvedDependencyInput = {
   key: string;
   autoResolve?: boolean;
-  mappedAgents: { key: string; agent: string; dependencies?: ResolvedDependencyInput[] | null }[];
+  mappedAgents: {
+    key: string;
+    agent: string;
+    dependencies?: ResolvedDependencyInput[] | null;
+    slots?: SlotName[] | null;
+  }[];
 };
 
 /** What the picker shows of an agent. */
@@ -65,8 +73,22 @@ export const toPins = (level: readonly Pin[] | null | undefined): Pin[] =>
       ...(mapped.dependencies && mapped.dependencies.length > 0
         ? { dependencies: toPins(mapped.dependencies) }
         : {}),
+      ...(mapped.slots && mapped.slots.length > 0
+        ? { slots: mapped.slots.map(({ name, slot }) => ({ name, slot })) }
+        : {}),
     })),
   }));
+
+/** `pin` with `agent`'s slot `name` meaning its slot `slot`; `null` (or `slot` = `name`) drops it. */
+export const withSlotName = (pin: Pin, agent: string, name: string, slot: string | null): Pin => ({
+  ...pin,
+  mappedAgents: pin.mappedAgents.map((mapped) => {
+    if (mapped.agent !== agent) return mapped;
+    const rest = (mapped.slots ?? []).filter((named) => named.name !== name);
+    const slots = slot && slot !== name ? [...rest, { name, slot }] : rest;
+    return { ...mapped, slots: slots.length > 0 ? slots : null };
+  }),
+});
 
 /** `level` with the pin of `key` replaced, or dropped when it pins nothing. */
 export const withPin = (level: readonly Pin[], key: string, pin: Pin | undefined): Pin[] => {
@@ -114,7 +136,7 @@ export const withLevelBelow = (
     key: node.key,
     autoResolve: false,
     mappedAgents: agents.map((mapped) =>
-      mapped.agent === agent ? { key: mapped.key, agent: mapped.agent, dependencies: below } : mapped,
+      mapped.agent === agent ? { ...mapped, dependencies: below } : mapped,
     ),
   };
 };
@@ -137,6 +159,7 @@ export type FrozenDependency = {
   mappedAgents: {
     agentId?: string | null;
     agent?: { id: string } | null;
+    slots?: SlotName[] | null;
     mappedImplementations?:
       | { key: string; resolvedDependencies?: FrozenDependency[] | null }[]
       | null;
@@ -161,7 +184,15 @@ export const pinsFromFrozen = (frozen: readonly FrozenDependency[] | null | unde
         }
       }
       const dependencies = pinsFromFrozen([...below.values()]);
-      return [{ key: dependency.key, agent, ...(dependencies.length > 0 ? { dependencies } : {}) }];
+      const slots = (binding.slots ?? []).map(({ name, slot }) => ({ name, slot }));
+      return [
+        {
+          key: dependency.key,
+          agent,
+          ...(dependencies.length > 0 ? { dependencies } : {}),
+          ...(slots.length > 0 ? { slots } : {}),
+        },
+      ];
     }),
   }));
 
