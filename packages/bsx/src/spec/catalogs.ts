@@ -60,6 +60,8 @@ export type SpecComponent = {
   service: string | null;
   /** The minor of its catalog that added it; 0: there from the start. */
   since: number;
+  /** Takes any prop beside `props`; an `on<Name>` one is a callback (`Frame`). */
+  openProps: boolean;
   /** The family it is listed under (`language`, `ui`, `html`, `run`, `scene`, `logo`). */
   group: string | null;
   /** How it is drawn where there is no pointer, when that differs. */
@@ -80,6 +82,9 @@ export type SpecCatalog = {
   /** The id of the catalog it adds to; null for the base catalog, and for one that adds to the base without saying so. */
   extends: string | null;
 };
+
+/** Whether `key` is a callback of an open component (`openProps`): `on` and a capital, as in `onDoThis`. */
+export const isOpenEvent = (key: string): boolean => /^on[A-Z]/.test(key);
 
 type Raw = Record<string, unknown>;
 
@@ -131,6 +136,7 @@ export const parseSpecCatalog = (raw: unknown, file: string): SpecCatalog => {
     kinds: texts(entry.kinds),
     service: text(entry.service) || null,
     since: count(entry.since),
+    openProps: entry.open_props === true || entry.openProps === true,
     group: text(entry.group) || null,
     touch: text(entry.touch) || null,
     catalog,

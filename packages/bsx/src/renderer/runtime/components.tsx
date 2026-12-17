@@ -72,6 +72,8 @@ type BlokComponentApi = {
   service?: string;
   /** The minor of its catalog that added it; the first when left out. */
   since?: number;
+  /** Takes any prop beside its schema's; an `on<Name>` one is a callback (`Frame`). */
+  openProps?: boolean;
 };
 
 /**
@@ -108,6 +110,7 @@ export const createBlokComponent = <TSchema extends BlokObjectSchema>(
   kinds: api.kinds,
   service: api.service,
   since: api.since,
+  openProps: api.openProps,
   render: render as React.ComponentType<BlokRenderArgs>,
 });
 

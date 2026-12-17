@@ -6,9 +6,11 @@ import type {BlokActionArgument, BlokComponentNode, BlokComponentProp} from './t
 import {lowerBlokText} from './text';
 import {extractUiComponents, isRecord} from './utils';
 import {loadVocabulary} from '../../spec/vocabulary';
+import {isOpenEvent} from '../../spec/catalogs';
 
 /** `when={...}` guards any component, `debounce` / `throttle` time its callbacks, whatever its catalog entry declares. */
-const UNIVERSAL_PROPS = new Set(['when', 'debounce', 'throttle']);
+/** Props every component takes beside its own. */
+export const UNIVERSAL_PROPS: ReadonlySet<string> = new Set(['when', 'debounce', 'throttle']);
 
 /** The fields a stored prop may hold; anything else is a call kind this renderer does not know. */
 const PROP_FIELDS = new Set([
@@ -97,6 +99,7 @@ const validateProps = (
   schema: z.ZodObject<Record<string, z.ZodTypeAny>>,
   basePath: string,
   pushError: (error: BlokValidationError) => void,
+  openProps = false,
 ): boolean => {
   const shape = schema.shape;
   const allowedKeys = new Set([...Object.keys(shape), ...UNIVERSAL_PROPS]);
@@ -104,7 +107,8 @@ const validateProps = (
   let isValid = true;
 
   componentProps.forEach(prop => {
-    if (!allowedKeys.has(prop.key)) {
+    const own = !allowedKeys.has(prop.key) && openProps;
+    if (!allowedKeys.has(prop.key) && !own) {
       isValid = false;
       pushError({
         path: `${basePath}.props.${prop.key}`,
@@ -115,7 +119,7 @@ const validateProps = (
     }
 
     const fieldSchema = shape[prop.key];
-    const propIsActionPosition = isActionSchema(fieldSchema);
+    const propIsActionPosition = own ? isOpenEvent(prop.key) : isActionSchema(fieldSchema);
 
     collectUtilOperations(prop).forEach(({operation, valuePosition}) => {
       const fn = loadVocabulary().functions.get(operation);
@@ -236,7 +240,7 @@ export const preflightBlokDocument = (
         componentId: node.id,
         message: `Holds a call kind this renderer does not know (${(unknownKinds.get(node.id) ?? []).join(', ')}).`,
       });
-    } else if (validateProps(node, definition.schema, basePath, pushError)) {
+    } else if (validateProps(node, definition.schema, basePath, pushError, definition.openProps)) {
       nodes.set(node.id, {id: node.id, component: node.component, node});
     }
 

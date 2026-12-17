@@ -13781,6 +13781,128 @@
    }
   },
   {
+   "name": "an open component's own props: any value, an on<Name> one a callback",
+   "source": "<Blok kind=\"custom\" context=\"panel\"><local name=\"picked\" /><Frame source={agents.viz.assets.plot} cells={picked} other={picked.set(1)} onPick={picked.set(event.id)} onBroken={picked} /></Blok>",
+   "tree": {
+    "id": "Blok[0]",
+    "component": "Blok",
+    "props": [
+     {
+      "key": "kind",
+      "static_value": "custom"
+     },
+     {
+      "key": "context",
+      "static_value": "panel"
+     }
+    ],
+    "children": [
+     {
+      "id": "Blok[0]/local[0]",
+      "component": "local",
+      "props": [
+       {
+        "key": "name",
+        "static_value": "picked",
+        "declares_value": "picked"
+       }
+      ]
+     },
+     {
+      "id": "Blok[0]/Frame[0]",
+      "component": "Frame",
+      "props": [
+       {
+        "key": "source",
+        "dynamic_value": {
+         "path": "deps.viz.assets.plot"
+        }
+       },
+       {
+        "key": "cells",
+        "dynamic_value": {
+         "path": "picked"
+        }
+       },
+       {
+        "key": "other",
+        "util_call": {
+         "operation": "local.set",
+         "arguments": [
+          {
+           "key": "local",
+           "value_literal": "picked"
+          },
+          {
+           "key": "value",
+           "value_literal": 1
+          }
+         ]
+        }
+       },
+       {
+        "key": "onPick",
+        "util_call": {
+         "operation": "local.set",
+         "arguments": [
+          {
+           "key": "local",
+           "value_literal": "picked"
+          },
+          {
+           "key": "value",
+           "value_path": "event.id"
+          }
+         ]
+        }
+       },
+       {
+        "key": "onBroken",
+        "dynamic_value": {
+         "path": "picked"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "mount": {
+    "kinds": [],
+    "dependencies": null,
+    "args": null,
+    "catalog": true,
+    "port": null,
+    "workflows": null
+   },
+   "resolved": {
+    "locals": {
+     "Blok[0]/local[0]": {
+      "key": "picked",
+      "nullable": false,
+      "kind": "ANY",
+      "persist": false
+     }
+    }
+   },
+   "codes": [
+    "callback.not_callback",
+    "callback.unbound"
+   ],
+   "language": {
+    "resolved": {
+     "locals": {
+      "Blok[0]/local[0]": {
+       "key": "picked",
+       "nullable": false,
+       "kind": "ANY",
+       "persist": false
+      }
+     }
+    },
+    "codes": []
+   }
+  },
+  {
    "name": "an unknown event field",
    "source": "<Blok kind=\"agent\" context=\"panel\"><Slider onChange={self.move_to(position: event.nope)} /></Blok>",
    "tree": {

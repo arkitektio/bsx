@@ -36,6 +36,7 @@ export const shadcnUiRenders = {
   Empty: domRenders.Empty,
   Field: domRenders.Field,
   FieldSet: domRenders.FieldSet,
+  Frame: domRenders.Frame,
   Flex: domRenders.Flex,
   Grid: domRenders.Grid,
   Heading: domRenders.Heading,

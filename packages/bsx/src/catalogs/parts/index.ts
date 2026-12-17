@@ -1,6 +1,7 @@
 import {dataContracts} from './data';
 import {feedbackContracts} from './feedback';
 import {formContracts} from './forms';
+import {frameContracts} from './frame';
 import {htmlContracts} from './html';
 import {iconContracts} from './icons';
 import {inspectorContracts} from './inspector';
@@ -28,6 +29,7 @@ export const parts = {
   ...navigationContracts,
   ...feedbackContracts,
   ...dataContracts,
+  ...frameContracts,
   ...iconContracts,
   ...toastContracts,
   ...inspectorContracts,

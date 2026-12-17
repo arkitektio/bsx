@@ -39,6 +39,8 @@ export type SpecComponentJson = {
   kinds?: string[];
   service?: string;
   since?: number;
+  /** Takes any prop beside `props`; an `on<Name>` one is a callback. */
+  open_props?: boolean;
 };
 
 export type SpecCatalogJson = {
@@ -101,6 +103,7 @@ export const describeBlokComponent = (name: string, component: BlokComponentCont
     not_downstream_of: [...(placement.notDownstreamOf ?? [])],
     text_prop: component.textProp ?? null,
     props,
+    ...(component.openProps ? {open_props: true} : {}),
     ...(component.kinds?.length ? {kinds: [...component.kinds]} : {}),
     ...(component.service ? {service: component.service} : {}),
     ...(component.since ? {since: component.since} : {}),

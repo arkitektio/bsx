@@ -2,6 +2,7 @@ import defaultTailwindTheme from './tailwind/defaultTheme';
 import type * as React from 'react';
 import {createKeyedStore, type KeyedStore, type KeyedStoreOptions} from './cache/keyedStore';
 import type {BlokCatalog} from './renderer/runtime/functions';
+import {frameSrcdoc} from './frame/protocol';
 
 /**
  * What a blok needs from the app that hosts it, and the app gives once at start
@@ -20,6 +21,7 @@ import type {BlokCatalog} from './renderer/runtime/functions';
  *   reaches (an offscreen root drawing a logo); the package's standard one by default.
  * - `copyText`: puts text on the clipboard (`ui.copy`, `clipboard.copy`); the browser's by default.
  * - `keyedStore`: where kept locals and component state live; IndexedDB by default.
+ * - `frameHost`: where a `<Frame>` loads its bundle from; a sandboxed `srcdoc` by default.
  * - `primitives`: how the runtime itself draws a node's error, a pending node, a
  *   locked one and a `suspense` body held hidden: DOM elements by default, a
  *   native app's own views elsewhere.
@@ -52,6 +54,21 @@ export type BlokPrimitives = {
   Hidden: React.ComponentType<{hidden: boolean; children?: React.ReactNode}>;
 };
 
+/**
+ * Where a `<Frame>`'s bundle is loaded from: the iframe's `src` or `srcdoc` for its verified
+ * bytes. `release` runs when the frame goes away. The iframe is sandboxed (`allow-scripts`
+ * only) whatever the host says; a host that serves bundles from an origin of its own (a
+ * `blokframe://` scheme) sends `FRAME_CSP` as a header there.
+ */
+export type BlokFrameHost = {
+  load: (bundle: {ref: string; html: string}) => Promise<{src?: string; srcDoc?: string; release?: () => void}>;
+};
+
+/** The bundle inline, with the CSP as its first element. */
+export const srcdocFrameHost: BlokFrameHost = {
+  load: async ({html}) => ({srcDoc: frameSrcdoc(html)}),
+};
+
 export type BlokPlatform = {
   toast: BlokToast;
   describeError: (error: unknown) => {message: string};
@@ -62,6 +79,7 @@ export type BlokPlatform = {
   catalog: BlokCatalog | null;
   copyText: (text: string) => Promise<void>;
   keyedStore: <T>(options: KeyedStoreOptions<T>) => KeyedStore<T>;
+  frameHost: BlokFrameHost;
   primitives: Partial<BlokPrimitives>;
 };
 
@@ -97,6 +115,7 @@ const defaults: BlokPlatform = {
     return clipboard ? clipboard.writeText(text) : Promise.reject(new Error('No clipboard is available here.'));
   },
   keyedStore: createKeyedStore,
+  frameHost: srcdocFrameHost,
   primitives: {},
 };
 

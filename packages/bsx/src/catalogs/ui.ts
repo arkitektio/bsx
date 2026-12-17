@@ -8,7 +8,7 @@ import {openValuesSchema} from './props';
 export const uiCatalog = defineBlokCatalog({
   name: "ui",
   partOf: BASE_CATALOG_REF,
-  description: "Standard HTML components: layout, text, feedback, forms, data and overlays (shadcn-based).",
+  description: "Standard HTML components: layout, text, feedback, forms, data, overlays (shadcn-based) and sandboxed frames.",
   components: {
     Accordion: {...parts.Accordion, events: {onChange: [{key: "value", port: openValuesSchema, description: "The open/pressed value(s): a string, or a list when multiple."}]}},
     AccordionContent: parts.AccordionContent,
@@ -37,6 +37,7 @@ export const uiCatalog = defineBlokCatalog({
     Empty: parts.Empty,
     Field: parts.Field,
     FieldSet: parts.FieldSet,
+    Frame: parts.Frame,
     Flex: parts.Flex,
     Grid: parts.Grid,
     Heading: {...parts.Heading, textProp: "text"},

@@ -13,7 +13,7 @@ import {useBlokReady} from '../preview/snapshotMode';
  * and whatever shows it says so.
  */
 
-export type BlokAssetKind = 'MODEL_3D' | 'IMAGE' | 'CAD';
+export type BlokAssetKind = 'MODEL_3D' | 'IMAGE' | 'CAD' | 'FRAME';
 
 export type BlokAsset =
   | {status: 'loading'}
@@ -53,7 +53,7 @@ export const BlokAssetHostProvider = BlokAssetHostContext.Provider;
 /** The segment after the dependency that names a file the agent brings instead of one of its states. */
 export const ASSETS_SEGMENT = 'assets';
 
-export const ASSET_KIND_LABELS: Record<BlokAssetKind, string> = {MODEL_3D: '3D model', IMAGE: 'image', CAD: 'CAD file'};
+export const ASSET_KIND_LABELS: Record<BlokAssetKind, string> = {MODEL_3D: '3D model', IMAGE: 'image', CAD: 'CAD file', FRAME: 'frame'};
 
 /**
  * The `(dependency, name)` a prop names when it is bound to an agent's asset,

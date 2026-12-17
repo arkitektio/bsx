@@ -1,6 +1,7 @@
 import {dataRenders} from './data';
 import {feedbackRenders} from './feedback';
 import {formRenders} from './forms';
+import {frameRenders} from './frame';
 import {htmlRenders} from './html';
 import {iconRenders} from './icons';
 import {inspectorRenders} from './inspector/Inspector';
@@ -25,6 +26,7 @@ export const domRenders = {
   ...navigationRenders,
   ...feedbackRenders,
   ...dataRenders,
+  ...frameRenders,
   ...iconRenders,
   ...toastRenders,
   ...inspectorRenders,

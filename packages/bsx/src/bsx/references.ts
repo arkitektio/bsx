@@ -5,7 +5,7 @@ import type {
   BlokComponentProp,
   BlokUtilCall,
 } from '../renderer/runtime/types';
-import {blokViewFor, defaultBlokView, type BlokView, type SpecComponent} from '../spec/catalogs';
+import {blokViewFor, defaultBlokView, isOpenEvent, type BlokView, type SpecComponent} from '../spec/catalogs';
 import {LOCAL_SUGAR, PICK_FUNCTION, TEXT_NODE} from './parse';
 import {AGENTS_ROOT, PICK_VERB, REFERENCE_SEPARATOR} from './expr';
 import {valueFitsPort} from '../spec/locals';
@@ -1143,7 +1143,7 @@ class Checker {
     const present = new Set((node.props ?? []).map(prop => prop.key));
     const known = new Set([...spec.props.map(prop => prop.key), WHEN_PROP, ...TIMING_PROPS]);
     const unknown = [...present].filter(key => !known.has(key)).sort();
-    if (unknown.length) this.add('catalog.props', node.id, {component: node.component, detail: `has no props [${unknown.map(pythonRepr).join(', ')}]`});
+    if (unknown.length && !spec.openProps) this.add('catalog.props', node.id, {component: node.component, detail: `has no props [${unknown.map(pythonRepr).join(', ')}]`});
     const missing = spec.props.filter(prop => prop.required && !present.has(prop.key)).map(prop => prop.key).sort();
     if (missing.length) this.add('catalog.props', node.id, {component: node.component, detail: `requires props [${missing.map(pythonRepr).join(', ')}]`});
     let context = PANEL;
@@ -1208,6 +1208,15 @@ class Checker {
     const holds = isCallbackValue(prop);
     const hasValue =
       prop.static_value != null || prop.dynamic_value != null || prop.util_call != null || prop.agent_call != null;
+    // An open component's own prop: a callback by its name alone.
+    if (!propSpec && spec?.openProps) {
+      const callback = isOpenEvent(prop.key);
+      if (callback && hasValue && !holds) {
+        this.add('callback.unbound', node.id, {key: prop.key, component: node.component}, prop.key);
+      } else if (!callback && holds) {
+        this.add('callback.not_callback', node.id, {key: prop.key, component: node.component, what: what(prop)}, prop.key);
+      }
+    }
     if (propSpec) {
       const kind = propSpec.port.kind;
       if (kind === CALLBACK && hasValue && !holds) {
