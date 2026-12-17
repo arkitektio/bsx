@@ -1,3 +1,11 @@
+# [7.7.0](https://github.com/arkitektio/bsx/compare/v7.6.0...v7.7.0) (2026-12-17)
+
+
+### Features
+
+* a pin names its agent's slots as the implementation does (withSlotName); the pins keep them ([919f0cb](https://github.com/arkitektio/bsx/commit/919f0cb689a395f09c0f920746d0b1a154608a37))
+* Frame, a frame asset run in a sandboxed iframe (base catalog minor 10) ([54d399f](https://github.com/arkitektio/bsx/commit/54d399fd3dba4c1394999858b53b3103ad61c721))
+
 # [7.6.0](https://github.com/arkitektio/bsx/compare/v7.5.0...v7.6.0) (2026-12-17)
 
 
