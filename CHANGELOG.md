@@ -1,3 +1,10 @@
+# [7.6.0](https://github.com/arkitektio/bsx/compare/v7.5.0...v7.6.0) (2026-12-17)
+
+
+### Features
+
+* Anchor, a named point of a scene for the room to draw a thing at (base catalog minor 9) ([bbe13ff](https://github.com/arkitektio/bsx/commit/bbe13ff1bb9bba541ec632b1dbc8fd4e15ba4306))
+
 # [7.5.0](https://github.com/arkitektio/bsx/compare/v7.4.1...v7.5.0) (2026-12-16)
 
 
