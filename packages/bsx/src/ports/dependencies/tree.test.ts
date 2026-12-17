@@ -13,6 +13,7 @@ import {
   toPins,
   unmetDependencies,
   withLevelBelow,
+  withName,
   withSlotName,
   withPin,
 } from "./tree";
@@ -66,9 +67,14 @@ describe("toPins", () => {
 describe("withSlotName", () => {
   it("names a slot of one agent otherwise, and the name stays through the pins", () => {
     const pin = { key: "bench", mappedAgents: [{ key: "bench", agent: "1" }, { key: "bench", agent: "2" }] };
-    const named = withSlotName(pin, "1", "left", "tray_a");
+    const named = withName(withSlotName(pin, "1", "left", "tray_a"), "1", "actions", "carry", "transport");
     expect(toPins([named])[0].mappedAgents).toEqual([
-      { key: "bench", agent: "1", slots: [{ name: "left", slot: "tray_a" }] },
+      {
+        key: "bench",
+        agent: "1",
+        slots: [{ name: "left", slot: "tray_a" }],
+        actions: [{ name: "carry", action: "transport" }],
+      },
       { key: "bench", agent: "2" },
     ]);
     const below = withLevelBelow(named, bound("bench", "1"), "1", []);

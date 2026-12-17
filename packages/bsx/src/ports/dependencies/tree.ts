@@ -2,17 +2,50 @@ import type { ListDependencyFragment } from "../rekuest";
 
 /** A slot of the pinned agent under the name the implementation uses (`left` → `tray_a`). */
 export type SlotName = { name: string; slot: string };
+/** Its action, by key, for a method the implementation calls otherwise (`carry` → `transport`). */
+export type ActionName = { name: string; action: string };
+/** Its state, by key or interface, for a state the implementation reads otherwise. */
+export type StateName = { name: string; state: string };
+/** Its lock, by key, for a lock the implementation asks for otherwise. */
+export type LockName = { name: string; lock: string };
+
+/** What a binding names otherwise, per kind. */
+export type Names = {
+  slots?: SlotName[] | null;
+  actions?: ActionName[] | null;
+  states?: StateName[] | null;
+  locks?: LockName[] | null;
+};
+
+/** The field each kind's entries name the agent's own by. */
+const TO = { slots: "slot", actions: "action", states: "state", locks: "lock" } as const;
+export type NameKind = keyof typeof TO;
+
+/** The non-empty name lists of `source`, with nothing but their own fields. */
+const namesOf = (source: Names): Names => {
+  const names: Names = {};
+  for (const kind of Object.keys(TO) as NameKind[]) {
+    const list = (source[kind] ?? []) as { name: string }[];
+    if (list.length > 0) {
+      const to = TO[kind];
+      (names as Record<string, unknown>)[kind] = list.map((named) => ({
+        name: named.name,
+        [to]: (named as Record<string, string>)[to],
+      }));
+    }
+  }
+  return names;
+};
 
 /** One level's pin: what an assign's `dependencies` take. */
 export type ResolvedDependencyInput = {
   key: string;
   autoResolve?: boolean;
-  mappedAgents: {
+  mappedAgents: ({
     key: string;
     agent: string;
     dependencies?: ResolvedDependencyInput[] | null;
-    slots?: SlotName[] | null;
-  }[];
+  } & Names)[];
 };
 
 /** What the picker shows of an agent. */
@@ -73,22 +106,30 @@ export const toPins = (level: readonly Pin[] | null | undefined): Pin[] =>
       ...(mapped.dependencies && mapped.dependencies.length > 0
         ? { dependencies: toPins(mapped.dependencies) }
         : {}),
-      ...(mapped.slots && mapped.slots.length > 0
-        ? { slots: mapped.slots.map(({ name, slot }) => ({ name, slot })) }
-        : {}),
+      ...namesOf(mapped),
     })),
   }));
 
-/** `pin` with `agent`'s slot `name` meaning its slot `slot`; `null` (or `slot` = `name`) drops it. */
-export const withSlotName = (pin: Pin, agent: string, name: string, slot: string | null): Pin => ({
+/** `pin` with `agent`'s `kind` named `name` meaning its own `to`; `null` (or `to` = `name`) drops it. */
+export const withName = (
+  pin: Pin,
+  agent: string,
+  kind: NameKind,
+  name: string,
+  to: string | null,
+): Pin => ({
   ...pin,
   mappedAgents: pin.mappedAgents.map((mapped) => {
     if (mapped.agent !== agent) return mapped;
-    const rest = (mapped.slots ?? []).filter((named) => named.name !== name);
-    const slots = slot && slot !== name ? [...rest, { name, slot }] : rest;
-    return { ...mapped, slots: slots.length > 0 ? slots : null };
+    const rest = ((mapped[kind] ?? []) as { name: string }[]).filter((named) => named.name !== name);
+    const list = to && to !== name ? [...rest, { name, [TO[kind]]: to }] : rest;
+    return { ...mapped, [kind]: list.length > 0 ? list : null };
   }),
 });
+
+/** `withName` for a slot. */
+export const withSlotName = (pin: Pin, agent: string, name: string, slot: string | null): Pin =>
+  withName(pin, agent, "slots", name, slot);
 
 /** `level` with the pin of `key` replaced, or dropped when it pins nothing. */
 export const withPin = (level: readonly Pin[], key: string, pin: Pin | undefined): Pin[] => {
@@ -156,14 +197,13 @@ export const unmetDependencies = (
 /** A task's frozen bindings, as far as its fragment selects them. */
 export type FrozenDependency = {
   key: string;
-  mappedAgents: {
+  mappedAgents: ({
     agentId?: string | null;
     agent?: { id: string } | null;
-    slots?: SlotName[] | null;
     mappedImplementations?:
       | { key: string; resolvedDependencies?: FrozenDependency[] | null }[]
       | null;
-  }[];
+  } & Names)[];
 };
 
 /**
@@ -184,13 +224,12 @@ export const pinsFromFrozen = (frozen: readonly FrozenDependency[] | null | unde
         }
       }
       const dependencies = pinsFromFrozen([...below.values()]);
-      const slots = (binding.slots ?? []).map(({ name, slot }) => ({ name, slot }));
       return [
         {
           key: dependency.key,
           agent,
           ...(dependencies.length > 0 ? { dependencies } : {}),
-          ...(slots.length > 0 ? { slots } : {}),
+          ...namesOf(binding),
         },
       ];
     }),
