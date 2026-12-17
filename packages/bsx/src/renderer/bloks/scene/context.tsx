@@ -221,6 +221,9 @@ const ModelContext = React.createContext<ModelContextValue | null>(null);
 
 export const ModelProvider = ModelContext.Provider;
 
+/** The model around the caller, or null outside one. */
+export const useOuterModel = (): ModelContextValue | null => React.useContext(ModelContext);
+
 export const useModel = (): ModelContextValue => {
   const model = React.useContext(ModelContext);
   if (!model) throw new Error('This component must be inside a Model or Robot.');

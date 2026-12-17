@@ -96,6 +96,20 @@ export const printableSchema = z
   );
 
 /* -------------------------------------------------------------------------- */
+/* Anchor                                                                     */
+/* -------------------------------------------------------------------------- */
+
+export const anchorSchema = z
+  .object({
+    name: z.string().describe('What the app calls the point: a slot declared with `anchor="stage"` is drawn at the anchor of that name.'),
+    node: describedString('The node of the enclosing model it moves with. Defaults to the model itself; outside a model, to where it stands.'),
+    matrix: typedAs(z.unknown(), MATRIX_PORT)
+      .optional()
+      .describe('Where it is from there: a 4x4 affine matrix as four rows, in meters with Y up. The identity when absent or malformed.'),
+  })
+  .describe('A named point of the scene that moves with what it is on, for the room to draw a thing at: where the base centre of what a slot holds goes. Draws nothing itself.');
+
+/* -------------------------------------------------------------------------- */
 /* Transform                                                                  */
 /* -------------------------------------------------------------------------- */
 
@@ -283,6 +297,7 @@ export const sceneContracts = {
     placement: {context: 'scene', downstreamOf: ['Scene', 'Space']},
     schema: transformSchema,
   },
+  Anchor: {placement: {context: 'scene', downstreamOf: ['Scene', 'Space']}, schema: anchorSchema},
   Printable: {
     acceptsChildren: true,
     placement: {context: 'scene', downstreamOf: ['Scene', 'Space']},

@@ -1,5 +1,6 @@
 import {AnimateRender, AttachRender, BeamRender, GlowRender, MoveRender, RotateRender, VisibleRender, TintRender} from './bindings';
 import {OnClickRender, PopoutRender} from './interaction';
+import {AnchorRender} from './Anchor';
 import {ModelRender, RobotRender} from './Model';
 import {SceneRender} from './Scene';
 import {PrintableRender} from './Printable';
@@ -21,6 +22,7 @@ export const sceneRenders = {
   Robot: RobotRender,
   Transform: TransformRender,
   Printable: PrintableRender,
+  Anchor: AnchorRender,
   Move: MoveRender,
   Rotate: RotateRender,
   Animate: AnimateRender,

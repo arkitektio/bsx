@@ -12,6 +12,7 @@ const renders = {...sceneRenders, ...runRenders};
 
 /** the scene family, drawn with three. */
 export const threeScene = implementBlokCatalog(sceneCatalog, {
+  Anchor: renders.Anchor,
   Animate: renders.Animate,
   Attach: renders.Attach,
   Beam: renders.Beam,

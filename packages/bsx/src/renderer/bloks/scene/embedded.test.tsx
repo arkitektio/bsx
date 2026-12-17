@@ -6,7 +6,7 @@ import {afterEach, describe, expect, it} from 'vitest';
 import BlokRenderer from '../../BlokRenderer';
 import {normalizeBlokComponentTree} from '../../runtime';
 import {createSceneStore, SceneStoreProvider} from './context';
-import {BlokSceneEmbedProvider} from './host';
+import {BlokSceneAnchorsProvider, BlokSceneEmbedProvider} from './host';
 import tree from './scene.fixture.json';
 import {testCatalog} from '../testing';
 
@@ -56,6 +56,24 @@ describe('a scene blok in a scene that is already open', () => {
     expect(meshes).toHaveLength(2);
     expect(mounted.store.getState().overlays.size).toBe(2);
     expect([...mounted.store.getState().notices.values()]).toEqual([]);
+  });
+
+  it('hands its anchors to the host, where they stand', async () => {
+    const points = new Map<string, THREE.Object3D | null>();
+    const report = (name: string, point: THREE.Object3D | null) => void points.set(name, point);
+    const matrix = [[1, 0, 0, 0.1], [0, 1, 0, 0.2], [0, 0, 1, 0], [0, 0, 0, 1]];
+    const mounted = await mount(
+      <BlokSceneAnchorsProvider value={report}>
+        <BlokRenderer
+          catalog={testCatalog()}
+          embedded
+          uiComponents={[{id: 's', component: 'Scene', children: [{id: 'a', component: 'Anchor', props: [{key: 'name', static_value: 'stage'}, {key: 'matrix', static_value: matrix}]}]}]}
+        />
+      </BlokSceneAnchorsProvider>,
+    );
+    unmount = mounted.unmount;
+
+    expect(points.get('stage')?.getWorldPosition(new THREE.Vector3()).toArray()).toEqual([0.1, 0.2, 0]);
   });
 
   it('refuses a panel, which cannot stand in a scene', async () => {

@@ -7,8 +7,9 @@ import {matrixSchema} from './props';
 export const sceneCatalog = defineBlokCatalog({
   name: "scene",
   partOf: BASE_CATALOG_REF,
-  description: "3D components: the Scene and Space roots, models, verb modifiers on a model's nodes, the HTML bridge (Popout), parts to make (Printable), and the placed dependencies of a Space.",
+  description: "3D components: the Scene and Space roots, models, verb modifiers on a model's nodes, the HTML bridge (Popout), parts to make (Printable), named points (Anchor), and the placed dependencies of a Space.",
   components: {
+    Anchor: parts.Anchor,
     Animate: parts.Animate,
     Attach: parts.Attach,
     Beam: parts.Beam,

@@ -1,4 +1,5 @@
 import * as React from 'react';
+import type * as THREE from 'three';
 import type {ModelPolicy} from '../../../vendor/core/model/glb';
 
 /**
@@ -93,3 +94,12 @@ const BlokSceneStillContext = React.createContext(false);
 export const BlokSceneStillProvider = BlokSceneStillContext.Provider;
 
 export const useBlokSceneStill = (): boolean => React.useContext(BlokSceneStillContext);
+
+/** Told each `Anchor` of the scenes below: the object that moves with it, null when it goes. */
+export type BlokSceneAnchors = (name: string, point: THREE.Object3D | null) => void;
+
+const BlokSceneAnchorsContext = React.createContext<BlokSceneAnchors>(() => undefined);
+
+export const BlokSceneAnchorsProvider = BlokSceneAnchorsContext.Provider;
+
+export const useBlokSceneAnchors = (): BlokSceneAnchors => React.useContext(BlokSceneAnchorsContext);
