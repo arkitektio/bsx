@@ -1,3 +1,10 @@
+# [7.8.0](https://github.com/arkitektio/bsx/compare/v7.7.0...v7.8.0) (2026-12-18)
+
+
+### Features
+
+* a pin names its agent's actions, states and locks too (withName); the pins keep them ([158e1dd](https://github.com/arkitektio/bsx/commit/158e1dd8a024933d9cbe11c6884ec23d79f5267b))
+
 # [7.7.0](https://github.com/arkitektio/bsx/compare/v7.6.0...v7.7.0) (2026-12-17)
 
 
