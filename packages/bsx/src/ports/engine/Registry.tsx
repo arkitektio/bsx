@@ -1,12 +1,10 @@
 import React from "react";
 import { PortKind } from "../rekuest";
 import {
-  type EffectWidgetProps,
   type InputWidgetProps,
   type InputWidgetTypes,
   type ArgPort,
   type ReturnPort,
-  type PortEffectTypes,
   type ReturnWidgetProps,
   type ReturnWidgetTypes,
   type Ward,
@@ -100,32 +98,25 @@ export class WidgetRegistry {
   typeReturnWidgetMap: {
     [widget_type: string]: React.FC<ReturnWidgetProps<any>>;
   };
-  effectWidgetMap: {
-    [effect_type: string]: React.FC<EffectWidgetProps>;
-  };
   structurePicker: StructurePicker | undefined;
   ward_registry: WardRegistry;
   hook_registry: HookRegistry;
-  unknownEffectWidget: React.FC<EffectWidgetProps>;
   unknownInputWidget: React.FC<InputWidgetProps>;
   unknownReturnWidget: React.FC<ReturnWidgetProps>;
 
   constructor(
     unknownInputWidget: React.FC<InputWidgetProps>,
     unknownReturnWidget: React.FC<ReturnWidgetProps>,
-    unknownEffectWidget: React.FC<EffectWidgetProps>,
   ) {
     this.portTypeInputFallbackMap = {};
     this.typeInputWidgetMap = {};
     this.portTypeReturnFallbackMap = {};
     this.typeReturnWidgetMap = {};
-    this.effectWidgetMap = {};
     this.structurePicker = undefined;
     this.ward_registry = new WardRegistry();
     this.hook_registry = new HookRegistry();
     this.unknownInputWidget = unknownInputWidget;
     this.unknownReturnWidget = unknownReturnWidget;
-    this.unknownEffectWidget = unknownEffectWidget;
   }
 
   public registerInputWidgetFallback(
@@ -157,10 +148,6 @@ export class WidgetRegistry {
     return () => {
       delete this.typeInputWidgetMap[widget_type || "Unkown"];
     };
-  }
-
-  public getEffectWidget(x: PortEffectTypes): React.FC<EffectWidgetProps> {
-    return this.effectWidgetMap[x] || this.unknownEffectWidget;
   }
 
   /** The default picker of structure ports, and the structures it can pick. */
@@ -213,16 +200,6 @@ export class WidgetRegistry {
     this.typeReturnWidgetMap[widget_type || "Unknown"] = widget;
     return () => {
       delete this.typeReturnWidgetMap[widget_type || "Unknown"];
-    };
-  }
-
-  public registerEffectWidget(
-    effect_type: PortEffectTypes,
-    widget: React.FC<EffectWidgetProps>,
-  ): () => void {
-    this.effectWidgetMap[effect_type] = widget;
-    return () => {
-      delete this.effectWidgetMap[effect_type || "Unknown"];
     };
   }
 

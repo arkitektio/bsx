@@ -7,7 +7,7 @@ import type {BlokAsyncStatus} from '../../runtime/status';
  * table. The effects (`ui.copy`, `task.answer`, `query.refetch`,
  * `query.fetch_more`) are the runtime's: only a callback runs them. No function
  * reads the wall clock; relative time is the `<Time>` component's. Port
- * validators and hide effects are evaluated with it too.
+ * validators are evaluated with it too.
  */
 
 export type BlokV2FunctionContext = {

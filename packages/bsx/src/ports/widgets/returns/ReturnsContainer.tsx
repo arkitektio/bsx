@@ -1,10 +1,5 @@
 import { type ReturnContainerProps } from "../../engine/tailwind";
-import { type PortGroup, type ReturnPort } from "../../engine/types";
 import { portGridClass } from "../gridColumns";
-
-export type FilledGroup = PortGroup & {
-  ports: ReturnPort[];
-};
 
 export const ReturnsContainer = ({
   ports,

@@ -1,5 +1,4 @@
 import { type AssignWidgetFragment, PortKind } from "../rekuest";
-import { EffectWrapper } from "../engine/EffectWrapper";
 import { FollowValue } from "../engine/useFollowValue";
 import { cn } from "../../vendor/core/util/utils";
 import { type InputWidgetProps, type Port, type PortOptions } from "../engine/types";
@@ -19,8 +18,6 @@ export const asChildPort = (child: object): Port => {
   return port;
 };
 
-const EMPTY_EFFECTS: NonNullable<Port["effects"]> = [];
-
 type ChildWidgetProps = {
   child: object;
   /** Dot-joined react-hook-form path of the child's field (stable string). */
@@ -34,9 +31,7 @@ type ChildWidgetProps = {
 
 /**
  * Renders a nested port (list item, dict value, union variant, model field)
- * the same way `ArgsContainer` renders a top-level one: through the registry
- * and wrapped in the port's effects, so hide rules and validators declared on
- * child ports apply at every depth.
+ * the same way `ArgsContainer` renders a top-level one: through the registry.
  */
 export const ChildWidget = React.memo(function ChildWidget({
   child,
@@ -59,18 +54,10 @@ export const ChildWidget = React.memo(function ChildWidget({
     path,
   };
 
-  // The wrapper sits inside the effects: a hidden child leaves no empty cell.
   return (
-    <EffectWrapper
-      effects={port.effects ?? EMPTY_EFFECTS}
-      port={port}
-      path={path}
-      registry={registry}
-    >
-      <div className={cn("relative", className ?? "mt-2")}>
-        <Widget {...widgetProps} />
-        <FollowValue followValue={port.widget?.followValue} path={path} />
-      </div>
-    </EffectWrapper>
+    <div className={cn("relative", className ?? "mt-2")}>
+      <Widget {...widgetProps} />
+      <FollowValue followValue={port.widget?.followValue} path={path} />
+    </div>
   );
 });

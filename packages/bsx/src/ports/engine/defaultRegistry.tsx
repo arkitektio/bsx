@@ -5,7 +5,6 @@ import { ProxyWidget } from "../widgets/custom/ProxyWidget";
 import { SearchWidget } from "../widgets/custom/SearchWidget";
 import { SliderWidget } from "../widgets/custom/SliderWidget";
 import { StructurePickerWidget } from "../widgets/custom/StructurePickerWidget";
-import { HideEffect } from "../widgets/effects/HideEffect";
 import { BoolWidget } from "../widgets/fallbacks/BoolWidget";
 import { DateWidget } from "../widgets/fallbacks/DateWidget";
 import { DictWidget } from "../widgets/fallbacks/DictWidget";
@@ -31,21 +30,8 @@ import { StringReturnWidget } from "../widgets/returns/fallbacks/StringReturnWid
 import { UnionReturnWidget } from "../widgets/returns/fallbacks/UnionReturnWidget";
 import { PortKind } from "../rekuest";
 import { WidgetRegistry } from "./Registry";
-import { UnknownEffectWidget, UnknownInputWidget, UnknownReturnWidget } from "./WidgetsProvider";
-import type { ArgPort, EffectWidgetProps, ReturnPort, ReturnWidgetProps, WidgetRegistryType } from "./types";
-
-// HideEffect only knows how to render the "HideEffect" variant of the
-// PortEffectFragment union, so narrow to that variant before delegating.
-const HideEffectAdapter = ({ effect, port, path, children }: EffectWidgetProps) => {
-  if (effect.__typename !== "HideEffect") {
-    return null;
-  }
-  return (
-    <HideEffect effect={effect} port={port} path={path}>
-      {children}
-    </HideEffect>
-  );
-};
+import { UnknownInputWidget, UnknownReturnWidget } from "./WidgetsProvider";
+import type { ArgPort, ReturnPort, ReturnWidgetProps, WidgetRegistryType } from "./types";
 
 // BoolReturnWidget narrows its value to boolean; the registry hands widgets
 // the generic ValueKind, so coerce before delegating.
@@ -60,7 +46,7 @@ const BoolReturnWidgetAdapter = (props: ReturnWidgetProps<any>) => {
  * for its structure; asked on every lookup, since what answers can change.
  */
 export const createWidgetRegistry = (options: { canPick?: (identifier: string) => boolean } = {}): WidgetRegistry => {
-  const registry = new WidgetRegistry(UnknownInputWidget, UnknownReturnWidget, UnknownEffectWidget);
+  const registry = new WidgetRegistry(UnknownInputWidget, UnknownReturnWidget);
 
   registry.registerInputWidgetFallback(PortKind.Int, IntWidget);
   registry.registerInputWidgetFallback(PortKind.List, ListWidget);
@@ -82,8 +68,6 @@ export const createWidgetRegistry = (options: { canPick?: (identifier: string) =
     widget: StructurePickerWidget,
     canPick: options.canPick ?? (() => false),
   });
-
-  registry.registerEffectWidget("HideEffect", HideEffectAdapter);
 
   registry.registerInputWidget("SearchAssignWidget", SearchWidget);
   registry.registerInputWidget("SliderAssignWidget", SliderWidget);
@@ -121,9 +105,7 @@ export const asWidgetRegistry = (registry: WidgetRegistry): WidgetRegistryType =
   registerInputWidget: (widgetType, widget) => registry.registerInputWidget(widgetType, widget),
   registerInputWidgetFallback: (portType, widget) => registry.registerInputWidgetFallback(portType, widget),
   registerReturnWidget: (widgetType, widget) => registry.registerReturnWidget(widgetType, widget),
-  registerEffectWidget: (effectType, widget) => registry.registerEffectWidget(effectType, widget),
   registerReturnWidgetFallback: (portType, widget) => registry.registerReturnWidgetFallback(portType, widget),
   getReturnWidgetForPort: (port, allowFallback) => registry.getReturnWidgetForPort(port as ReturnPort, allowFallback),
   getInputWidgetForPort: (port, allowFallback) => registry.getInputWidgetForPort(port as ArgPort, allowFallback),
-  getEffectWidget: (effectType) => registry.getEffectWidget(effectType),
 });

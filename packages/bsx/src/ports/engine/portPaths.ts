@@ -1,7 +1,7 @@
 /**
- * Dependency paths used by validators and effects.
+ * Dependency paths used by validators.
  *
- * A validator's or effect's `dependencies` name other ports. Three spellings:
+ * A validator's `dependencies` name other ports. Three spellings:
  *
  * - `name`      a sibling of the port (the common case);
  * - `a..b`      walk into a sibling's value (`..` is the documented nested

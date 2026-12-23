@@ -30,14 +30,6 @@ export const DescriptorOperator = {
 } as const;
 export type DescriptorOperator = (typeof DescriptorOperator)[keyof typeof DescriptorOperator];
 
-/** The kind of effect. */
-export const EffectKind = {
-  Custom: 'CUSTOM',
-  Hide: 'HIDE',
-  Message: 'MESSAGE',
-} as const;
-export type EffectKind = (typeof EffectKind)[keyof typeof EffectKind];
-
 export const OptionKey = {
   Description: 'DESCRIPTION',
   Label: 'LABEL',
@@ -146,16 +138,7 @@ export type ArgChildPortFragment = { __typename: 'ArgPort', kind: PortKind, key:
   ) | (
     { __typename?: 'StringAssignWidget' }
     & AssignWidget_StringAssignWidget_Fragment
-  ) | null, effects?: Array<(
-    { __typename?: 'CustomEffect' }
-    & PortEffect_CustomEffect_Fragment
-  ) | (
-    { __typename?: 'HideEffect' }
-    & PortEffect_HideEffect_Fragment
-  ) | (
-    { __typename?: 'MessageEffect' }
-    & PortEffect_MessageEffect_Fragment
-  )> | null, validators?: Array<(
+  ) | null, validators?: Array<(
     { __typename?: 'Validator' }
     & ValidatorFragment
   )> | null, choices?: Array<{ __typename?: 'Choice', value: any, label: string, description?: string | null }> | null };
@@ -184,30 +167,12 @@ export type ArgChildPortNestedFragment = { __typename: 'ArgPort', kind: PortKind
   ) | (
     { __typename?: 'StringAssignWidget' }
     & AssignWidget_StringAssignWidget_Fragment
-  ) | null, effects?: Array<(
-    { __typename?: 'CustomEffect' }
-    & PortEffect_CustomEffect_Fragment
-  ) | (
-    { __typename?: 'HideEffect' }
-    & PortEffect_HideEffect_Fragment
-  ) | (
-    { __typename?: 'MessageEffect' }
-    & PortEffect_MessageEffect_Fragment
-  )> | null, validators?: Array<(
+  ) | null, validators?: Array<(
     { __typename?: 'Validator' }
     & ValidatorFragment
   )> | null };
 
-export type ArgPortFragment = { __typename: 'ArgPort', key: string, label?: string | null, nullable: boolean, description?: string | null, kind: PortKind, identifier?: any | null, referenceUnit?: string | null, proposedUnits?: Array<string> | null, dimension?: string | null, default?: any | null, effects?: Array<(
-    { __typename?: 'CustomEffect' }
-    & PortEffect_CustomEffect_Fragment
-  ) | (
-    { __typename?: 'HideEffect' }
-    & PortEffect_HideEffect_Fragment
-  ) | (
-    { __typename?: 'MessageEffect' }
-    & PortEffect_MessageEffect_Fragment
-  )> | null, widget?: BlokAssignWidgetFragment | (
+export type ArgPortFragment = { __typename: 'ArgPort', key: string, label?: string | null, nullable: boolean, description?: string | null, kind: PortKind, identifier?: any | null, referenceUnit?: string | null, proposedUnits?: Array<string> | null, dimension?: string | null, default?: any | null, widget?: BlokAssignWidgetFragment | (
     { __typename?: 'ChoiceAssignWidget' }
     & AssignWidget_ChoiceAssignWidget_Fragment
   ) | (
@@ -278,21 +243,6 @@ type AssignWidget_StringAssignWidget_Fragment = (
   & StringAssignWidgetFragment
 );
 
-type BaseEffect_CustomEffect_Fragment = { __typename: 'CustomEffect', kind: EffectKind, dependencies: Array<string>, source?: string | null, call: (
-    { __typename?: 'UtilCall' }
-    & PortCallFragment
-  ) };
-
-type BaseEffect_HideEffect_Fragment = { __typename: 'HideEffect', kind: EffectKind, dependencies: Array<string>, source?: string | null, call: (
-    { __typename?: 'UtilCall' }
-    & PortCallFragment
-  ) };
-
-type BaseEffect_MessageEffect_Fragment = { __typename: 'MessageEffect', kind: EffectKind, dependencies: Array<string>, source?: string | null, call: (
-    { __typename?: 'UtilCall' }
-    & PortCallFragment
-  ) };
-
 export type BlokAgentCallLeafFragment = { __typename?: 'AgentCall', dependency: string, operation: string, arguments?: Array<(
     { __typename?: 'ActionArgument' }
     & PortCallLeafArgumentFragment
@@ -358,11 +308,6 @@ export type CustomAssignWidgetFragment = { __typename: 'CustomAssignWidget', kin
     & StringAssignWidgetFragment
   ) | null };
 
-export type CustomEffectFragment = (
-  { __typename: 'CustomEffect', kind: EffectKind }
-  & BaseEffect_CustomEffect_Fragment
-);
-
 export type CustomReturnWidgetFragment = { __typename: 'CustomReturnWidget', kind: ReturnWidgetKind, component: string, props?: Array<(
     { __typename?: 'ComponentProp' }
     & BlokComponentPropFragment
@@ -370,17 +315,7 @@ export type CustomReturnWidgetFragment = { __typename: 'CustomReturnWidget', kin
 
 export type FilterPortFragment = { __typename: 'ArgPort', kind: PortKind, key: string, identifier?: any | null, description?: string | null, nullable: boolean, widget?: { __typename?: 'BlokAssignWidget' } | { __typename?: 'ChoiceAssignWidget' } | { __typename?: 'CustomAssignWidget' } | { __typename?: 'ProxyWidget' } | { __typename?: 'SearchAssignWidget', query: string } | { __typename?: 'SliderAssignWidget' } | { __typename?: 'StateChoiceAssignWidget' } | { __typename?: 'StringAssignWidget' } | null };
 
-export type HideEffectFragment = (
-  { __typename: 'HideEffect', fade: boolean }
-  & BaseEffect_HideEffect_Fragment
-);
-
 export type ListDependencyFragment = { __typename?: 'Dependency', id: string, key: string, description?: string | null, appFilter?: string | null, versionFilter?: string | null, autoResolvable: boolean, optional: boolean, minViableInstances?: number | null, maxViableInstances?: number | null, singular: boolean };
-
-export type MessageEffectFragment = (
-  { __typename: 'MessageEffect', kind: EffectKind, message: string }
-  & BaseEffect_MessageEffect_Fragment
-);
 
 export type PortCallArgumentFragment = (
   { __typename?: 'ActionArgument', utilCall?: (
@@ -427,34 +362,6 @@ export type PortCallLeafFragment = { __typename?: 'UtilCall', operation: string,
     & PortCallLeafArgumentFragment
   )> | null };
 
-export type PortEffectFragment = PortEffect_CustomEffect_Fragment | PortEffect_HideEffect_Fragment | PortEffect_MessageEffect_Fragment;
-
-type PortEffect_CustomEffect_Fragment = (
-  { __typename?: 'CustomEffect' }
-  & CustomEffectFragment
-);
-
-type PortEffect_HideEffect_Fragment = (
-  { __typename?: 'HideEffect' }
-  & HideEffectFragment
-);
-
-type PortEffect_MessageEffect_Fragment = (
-  { __typename?: 'MessageEffect' }
-  & MessageEffectFragment
-);
-
-export type PortGroupFragment = { __typename?: 'PortGroup', key: string, title?: string | null, description?: string | null, ports: Array<string>, effects?: Array<(
-    { __typename?: 'CustomEffect' }
-    & PortEffect_CustomEffect_Fragment
-  ) | (
-    { __typename?: 'HideEffect' }
-    & PortEffect_HideEffect_Fragment
-  ) | (
-    { __typename?: 'MessageEffect' }
-    & PortEffect_MessageEffect_Fragment
-  )> | null };
-
 export type ProxyWidgetFragment = { __typename: 'ProxyWidget', kind: AssignWidgetKind, followValue?: string | null, targetPort: string, targetAction: string, targetDependency?: string | null };
 
 export type ReturnChildPortDeepFragment = { __typename: 'ReturnPort', kind: PortKind, key: string, label?: string | null, identifier?: any | null, referenceUnit?: string | null, proposedUnits?: Array<string> | null, dimension?: string | null, description?: string | null, nullable: boolean, provides?: Array<{ __typename?: 'Provides', key: string, operator: DescriptorOperator, value?: any | null }> | null, choices?: Array<{ __typename?: 'Choice', value: any, label: string, description?: string | null }> | null, widget?: (
@@ -480,16 +387,7 @@ export type ReturnChildPortFragment = { __typename: 'ReturnPort', kind: PortKind
   ) | (
     { __typename?: 'CustomReturnWidget' }
     & ReturnWidget_CustomReturnWidget_Fragment
-  ) | null, effects?: Array<(
-    { __typename?: 'CustomEffect' }
-    & PortEffect_CustomEffect_Fragment
-  ) | (
-    { __typename?: 'HideEffect' }
-    & PortEffect_HideEffect_Fragment
-  ) | (
-    { __typename?: 'MessageEffect' }
-    & PortEffect_MessageEffect_Fragment
-  )> | null, choices?: Array<{ __typename?: 'Choice', value: any, label: string, description?: string | null }> | null };
+  ) | null, choices?: Array<{ __typename?: 'Choice', value: any, label: string, description?: string | null }> | null };
 
 export type ReturnChildPortNestedFragment = { __typename: 'ReturnPort', kind: PortKind, key: string, label?: string | null, identifier?: any | null, referenceUnit?: string | null, proposedUnits?: Array<string> | null, dimension?: string | null, description?: string | null, nullable: boolean, provides?: Array<{ __typename?: 'Provides', key: string, operator: DescriptorOperator, value?: any | null }> | null, children?: Array<(
     { __typename?: 'ReturnPort' }
@@ -500,27 +398,9 @@ export type ReturnChildPortNestedFragment = { __typename: 'ReturnPort', kind: Po
   ) | (
     { __typename?: 'CustomReturnWidget' }
     & ReturnWidget_CustomReturnWidget_Fragment
-  ) | null, effects?: Array<(
-    { __typename?: 'CustomEffect' }
-    & PortEffect_CustomEffect_Fragment
-  ) | (
-    { __typename?: 'HideEffect' }
-    & PortEffect_HideEffect_Fragment
-  ) | (
-    { __typename?: 'MessageEffect' }
-    & PortEffect_MessageEffect_Fragment
-  )> | null };
+  ) | null };
 
-export type ReturnPortFragment = { __typename: 'ReturnPort', key: string, label?: string | null, nullable: boolean, description?: string | null, kind: PortKind, identifier?: any | null, referenceUnit?: string | null, proposedUnits?: Array<string> | null, dimension?: string | null, effects?: Array<(
-    { __typename?: 'CustomEffect' }
-    & PortEffect_CustomEffect_Fragment
-  ) | (
-    { __typename?: 'HideEffect' }
-    & PortEffect_HideEffect_Fragment
-  ) | (
-    { __typename?: 'MessageEffect' }
-    & PortEffect_MessageEffect_Fragment
-  )> | null, widget?: (
+export type ReturnPortFragment = { __typename: 'ReturnPort', key: string, label?: string | null, nullable: boolean, description?: string | null, kind: PortKind, identifier?: any | null, referenceUnit?: string | null, proposedUnits?: Array<string> | null, dimension?: string | null, widget?: (
     { __typename?: 'ChoiceReturnWidget' }
     & ReturnWidget_ChoiceReturnWidget_Fragment
   ) | (

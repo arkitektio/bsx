@@ -1,13 +1,11 @@
 import { portGridClass } from "../widgets/gridColumns";
 import { cn } from "../../vendor/core/util/utils";
 import PortConstraintBadges from "../widgets/PortConstraintBadges";
-import { EffectWrapper } from "./EffectWrapper";
-import { type ArgPort, type ReturnPort, type PortGroup , type PortOptions, type WidgetRegistryType } from "./types";
+import { type ArgPort, type ReturnPort, type PortOptions, type WidgetRegistryType } from "./types";
 
 export type ArgsContainerProps = {
   registry: WidgetRegistryType;
   ports: (ArgPort | null | undefined)[];
-  groups?: (PortGroup | null | undefined)[] | undefined;
   options?: PortOptions | undefined;
   bound?: string; // Are we bound to a specific AGENT if so the id of the agent
   path: string[];
@@ -58,19 +56,12 @@ export const ReturnsContainer =  ({
               </label>
             )}
             <div className="flex-grow bg-background rounded-md">
-              <EffectWrapper
-                effects={port.effects || []}
+              <Widget
+                key={index}
                 port={port}
-                path={[port.key]}
-                registry={registry}
-              >
-                <Widget
-                  key={index}
-                  port={port}
-                  widget={port.widget}
-                  value={values[key]}
-                />
-              </EffectWrapper>
+                widget={port.widget}
+                value={values[key]}
+              />
             </div>
             {port.description && (
               <div
@@ -126,19 +117,12 @@ export const WrappedReturnsContainer = ({
                 !minimal && "bg-muted",
               )}
             >
-              <EffectWrapper
-                effects={port.effects || []}
+              <Widget
+                key={index}
                 port={port}
-                path={[port.key]}
-                registry={registry}
-              >
-                <Widget
-                  key={index}
-                  port={port}
-                  widget={port.widget}
-                  value={values[key]}
-                />
-              </EffectWrapper>
+                widget={port.widget}
+                value={values[key]}
+              />
             </div>
             {!minimal && port.description && (
               <div

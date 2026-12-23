@@ -1,8 +1,6 @@
 import {
   type AssignWidgetFragment,
-  type PortEffectFragment,
   type ArgPortFragment,
-  type PortGroupFragment,
   PortKind,
   type ReturnWidgetFragment,
   type ReturnPortFragment
@@ -44,7 +42,6 @@ export type Returns =
 
 export type InputWidgetTypes = AssignWidgetFragment["__typename"];
 export type ReturnWidgetTypes = ReturnWidgetFragment["__typename"];
-export type PortEffectTypes = PortEffectFragment["__typename"];
 
 export type ValueKind = string | number | boolean | null | undefined | { [key: string]: ValueKind } | ValueKind[];
 
@@ -60,18 +57,6 @@ export interface ReturnWidgetProps<
   options?: PortOptions;
   revision?: string | number | null;
 }
-
-export type EffectWidgetProps = {
-  children: React.ReactNode;
-  effect: PortEffectFragment;
-  port: MappablePort;
-  /** react-hook-form path of the port's field (e.g. `["args", "mode"]`). */
-  path: string[];
-};
-
-export type Effect = PortEffectFragment;
-
-export type PortGroup = PortGroupFragment;
 
 export type RunQueryFunc<T extends {[key: string]: unknown}> = (options: {
   query: string;
@@ -143,10 +128,6 @@ export interface WidgetRegistryType {
     widget_type: ReturnWidgetTypes,
     widget: React.FC<ReturnWidgetProps<any>>,
   ) => () => void;
-  registerEffectWidget: (
-    effect_type: PortEffectTypes,
-    widget: React.FC<EffectWidgetProps>,
-  ) => () => void;
   registerReturnWidgetFallback: (
     port_type: PortKind,
     widget: React.FC<ReturnWidgetProps<any>>,
@@ -160,5 +141,4 @@ export interface WidgetRegistryType {
     allowFallback?: boolean,
     allowPicker?: boolean,
   ) => React.FC<InputWidgetProps>;
-  getEffectWidget: (effect: PortEffectTypes) => React.FC<EffectWidgetProps>;
 }

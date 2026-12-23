@@ -1,7 +1,7 @@
 import type { BlokActionArgument, BlokUtilCall } from "../../renderer/runtime/index";
 
 /**
- * Apps write port validators and effects in the base catalog (`rekuest_core/catalogs/base_v1.json`):
+ * Apps write port validators in the base catalog (`rekuest_core/catalogs/base_v1.json`):
  * `value > 0` reaches us as `gt`. bsx only knows its own vocabulary, where that is `cmp.gt`, so a call
  * is rewritten before it is evaluated. Stored calls keep their names, because an action's hash covers
  * them. A name in the vocabulary already passes through, so formulas and hand-written calls are untouched.

@@ -12,12 +12,11 @@ import type { ArgPort, ReturnPort } from "./types";
 
 const Unknown = () => null;
 const UnknownReturn = () => null;
-const UnknownEffect = () => null;
 const StringInput = () => null;
 const StringReturn = () => null;
 const SliderInput = () => null;
 
-const registry = new WidgetRegistry(Unknown, UnknownReturn, UnknownEffect);
+const registry = new WidgetRegistry(Unknown, UnknownReturn);
 registry.registerInputWidgetFallback(PortKind.String, StringInput);
 registry.registerReturnWidgetFallback(PortKind.String, StringReturn);
 registry.registerInputWidget("SliderAssignWidget", SliderInput);
@@ -76,7 +75,7 @@ describe("the picker of structure ports", () => {
   const StructureFallback = () => null;
   const Picker = () => null;
 
-  const withPicker = new WidgetRegistry(Unknown, UnknownReturn, UnknownEffect);
+  const withPicker = new WidgetRegistry(Unknown, UnknownReturn);
   withPicker.registerInputWidgetFallback(PortKind.Structure, StructureFallback);
   withPicker.registerInputWidget("SearchAssignWidget", Search);
   withPicker.registerInputWidget("CustomAssignWidget", Custom);
@@ -123,7 +122,7 @@ describe("the picker of structure ports", () => {
   });
 
   it("asks on every lookup, so a module installed later is found", () => {
-    const late = new WidgetRegistry(Unknown, UnknownReturn, UnknownEffect);
+    const late = new WidgetRegistry(Unknown, UnknownReturn);
     late.registerInputWidgetFallback(PortKind.Structure, StructureFallback);
     const pickable = new Set<string>();
     late.setStructurePicker({ widget: Picker, canPick: (identifier) => pickable.has(identifier) });

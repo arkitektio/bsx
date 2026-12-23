@@ -2,7 +2,6 @@
 // `configurePortHost`; `hostedStructure` draws the structure family with the same host. A form needs the
 // optional peers react-hook-form, @hookform/resolvers, cmdk and date-fns.
 export * from './ports/engine/DependencyContext';
-export * from './ports/engine/EffectWrapper';
 export * from './ports/engine/PortFitsContext';
 export * from './ports/engine/PortsRootContext';
 export * from './ports/engine/Registry';
