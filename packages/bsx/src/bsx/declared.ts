@@ -72,7 +72,6 @@ export const LOCAL_FIELDS: readonly string[] = [
   'default',
   'description',
   'dimension',
-  'effects',
   'identifier',
   'kind',
   'label',
@@ -202,7 +201,7 @@ const localFieldsProblem = (fields: Record<string, unknown>): string | null => {
   for (const key of ['nullable', 'persist']) {
     if (fields[key] !== undefined && typeof fields[key] !== 'boolean') return `${key}: a bool`;
   }
-  for (const key of ['children', 'choices', 'effects', 'validators', 'requires', 'proposed_units']) {
+  for (const key of ['children', 'choices', 'validators', 'requires', 'proposed_units']) {
     if (fields[key] !== undefined && !Array.isArray(fields[key])) return `${key}: a list`;
   }
   if (fields.widget !== undefined && !isRecord(fields.widget)) return 'widget: an object';
