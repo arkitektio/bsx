@@ -1,3 +1,11 @@
+# [7.9.0](https://github.com/arkitektio/bsx/compare/v7.8.0...v7.9.0) (2026-12-25)
+
+
+### Features
+
+* a local declares no effects ([d599fb2](https://github.com/arkitektio/bsx/commit/d599fb20b3fe27bcf2454b99b38e4ed1f96d34d7))
+* forms have no port effects and no port groups ([c0355a0](https://github.com/arkitektio/bsx/commit/c0355a079eeccdd4524ab4b10367c13b71a02a3d))
+
 # [7.8.0](https://github.com/arkitektio/bsx/compare/v7.7.0...v7.8.0) (2026-12-18)
 
 
