@@ -1,3 +1,10 @@
+# [7.10.0](https://github.com/arkitektio/bsx/compare/v7.9.0...v7.10.0) (2026-12-25)
+
+
+### Features
+
+* a pin names the arguments of an agent's action ([130720e](https://github.com/arkitektio/bsx/commit/130720eaa499eb6f98f4c4935d333ac2a9de3c61))
+
 # [7.9.0](https://github.com/arkitektio/bsx/compare/v7.8.0...v7.9.0) (2026-12-25)
 
 
