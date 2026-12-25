@@ -8,6 +8,8 @@ export type ActionName = { name: string; action: string };
 export type StateName = { name: string; state: string };
 /** Its lock, by key, for a lock the implementation asks for otherwise. */
 export type LockName = { name: string; lock: string };
+/** An argument of its action, by key, for one the implementation passes to `method` otherwise. */
+export type ArgName = { method: string; name: string; arg: string };
 
 /** What a binding names otherwise, per kind. */
 export type Names = {
@@ -15,6 +17,7 @@ export type Names = {
   actions?: ActionName[] | null;
   states?: StateName[] | null;
   locks?: LockName[] | null;
+  args?: ArgName[] | null;
 };
 
 /** The field each kind's entries name the agent's own by. */
@@ -34,6 +37,8 @@ const namesOf = (source: Names): Names => {
       }));
     }
   }
+  if (source.args && source.args.length > 0)
+    names.args = source.args.map(({ method, name, arg }) => ({ method, name, arg }));
   return names;
 };
 
@@ -110,7 +115,8 @@ export const toPins = (level: readonly Pin[] | null | undefined): Pin[] =>
     })),
   }));
 
-/** `pin` with `agent`'s `kind` named `name` meaning its own `to`; `null` (or `to` = `name`) drops it. */
+/** `pin` with `agent`'s `kind` named `name` meaning its own `to`; `null` (or `to` = `name`) drops it.
+ *  A method that means another action loses its argument names: they were the other's. */
 export const withName = (
   pin: Pin,
   agent: string,
@@ -123,7 +129,27 @@ export const withName = (
     if (mapped.agent !== agent) return mapped;
     const rest = ((mapped[kind] ?? []) as { name: string }[]).filter((named) => named.name !== name);
     const list = to && to !== name ? [...rest, { name, [TO[kind]]: to }] : rest;
-    return { ...mapped, [kind]: list.length > 0 ? list : null };
+    const next = { ...mapped, [kind]: list.length > 0 ? list : null };
+    if (kind !== "actions" || !mapped.args) return next;
+    const args = mapped.args.filter((given) => given.method !== name);
+    return { ...next, args: args.length > 0 ? args : null };
+  }),
+});
+
+/** `pin` with what is passed to `agent`'s `method` as `name` going to its argument `arg`; `null` drops it. */
+export const withArgName = (
+  pin: Pin,
+  agent: string,
+  method: string,
+  name: string,
+  arg: string | null,
+): Pin => ({
+  ...pin,
+  mappedAgents: pin.mappedAgents.map((mapped) => {
+    if (mapped.agent !== agent) return mapped;
+    const rest = (mapped.args ?? []).filter((given) => given.method !== method || given.name !== name);
+    const args = arg && arg !== name ? [...rest, { method, name, arg }] : rest;
+    return { ...mapped, args: args.length > 0 ? args : null };
   }),
 });
 

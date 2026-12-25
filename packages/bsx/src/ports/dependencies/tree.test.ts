@@ -13,6 +13,7 @@ import {
   toPins,
   unmetDependencies,
   withLevelBelow,
+  withArgName,
   withName,
   withSlotName,
   withPin,
@@ -80,6 +81,17 @@ describe("withSlotName", () => {
     const below = withLevelBelow(named, bound("bench", "1"), "1", []);
     expect(below.mappedAgents[0].slots).toEqual([{ name: "left", slot: "tray_a" }]);
     expect(withSlotName(named, "1", "left", "left").mappedAgents[0].slots).toBeNull();
+  });
+});
+
+describe("withArgName", () => {
+  it("goes through the pins, until its method means another action", () => {
+    const pin = { key: "scope", mappedAgents: [{ key: "scope", agent: "1" }] };
+    const named = withArgName(pin, "1", "acquire", "exposure", "exposure_ms");
+    expect(toPins([named])[0].mappedAgents[0].args).toEqual([
+      { method: "acquire", name: "exposure", arg: "exposure_ms" },
+    ]);
+    expect(withName(named, "1", "actions", "acquire", "snap").mappedAgents[0].args).toBeNull();
   });
 });
 
