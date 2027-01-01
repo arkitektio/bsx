@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import {act, cleanup, fireEvent, screen} from '@testing-library/react';
-import {afterEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, describe, expect, it, onTestFinished, vi} from 'vitest';
+import * as z from 'zod';
+import {actionProp} from '../../catalogs/props';
+import {addBlokComponents} from '../catalog';
+import {createBlokComponent, useBlok, useEventAction} from '../runtime';
 import type {BlokResolvedAgentCall, BlokTaskObserver} from '../runtime';
 import {renderBsx, testCatalog} from './testing';
 
@@ -81,6 +85,45 @@ describe('a control is busy while its task runs', () => {
     expect(button.hasAttribute('data-busy')).toBe(false);
     fireEvent.click(button);
     expect(dispatch).toHaveBeenCalledTimes(2);
+  });
+
+  it('calls for every event of a callback its component repeats, and for no other', async () => {
+    const schema = z.object({onDraw: actionProp('A shape drawn.').optional(), onPress: actionProp('Pressed.').optional()});
+    const pad = createBlokComponent(
+      {name: 'Pad', repeats: ['onDraw'], schema},
+      function Pad({component}) {
+        const blok = useBlok(component, schema);
+        const draw = useEventAction(blok.onDraw);
+        const press = useEventAction(blok.onPress);
+        return (
+          <>
+            <button onClick={() => draw?.({id: 1})}>draw</button>
+            <button onClick={() => press?.()}>press</button>
+          </>
+        );
+      },
+    );
+    const undo = addBlokComponents([pad], testCatalog());
+    onTestFinished(undo);
+    const {store} = renderBsx(testCatalog(), '<Pad onDraw={self.segment(shape: event) into run} onPress={self.reset()} />');
+    const observers: BlokTaskObserver[] = [];
+    const calls: string[] = [];
+    act(() =>
+      store.getState().setDispatchAction((action, _component, observe) => {
+        calls.push(action.operation);
+        if (observe) observers.push(observe);
+        return new Promise<void>(() => undefined);
+      }),
+    );
+
+    fireEvent.click(screen.getByText('draw'));
+    fireEvent.click(screen.getByText('draw'));
+    fireEvent.click(screen.getByText('press'));
+    expect(calls).toEqual(['segment', 'segment']);
+
+    // The record is the newest run's: the first one ending does not end it.
+    act(() => observers[0]({end: 'done'}));
+    expect((store.getState().dataModel as {run: {running: boolean}}).run.running).toBe(true);
   });
 
   it('is busy while the record its call writes says running', () => {

@@ -64,6 +64,12 @@ type BlokComponentApi = {
   events?: Readonly<Record<string, readonly BlokEventField[]>>;
   /** Per timed callback prop, its default debounce in ms. */
   debounce?: Readonly<Record<string, number>>;
+  /**
+   * The callback props whose every event is its own request (`onDraw`: each shape
+   * drawn): they call again while an earlier call runs. Any other waits for it, so
+   * a double press starts one task and a dragged slider no queue of them.
+   */
+  repeats?: readonly string[];
   /** Per `bind` prop, what the control writes (`Slider.bind`: a FLOAT): its port, or a zod schema of it. */
   bindKinds?: Readonly<Record<string, SpecPort | z.ZodTypeAny>>;
   /** The blok kinds it may be placed in (`assign`); any kind when left out. */
@@ -106,6 +112,7 @@ export const createBlokComponent = <TSchema extends BlokObjectSchema>(
   textProp: api.textProp,
   events: api.events,
   debounce: api.debounce,
+  repeats: api.repeats,
   bindKinds: api.bindKinds,
   kinds: api.kinds,
   service: api.service,
@@ -286,7 +293,7 @@ const NodeGuard = (props: {
   );
   const stale = status.status === 'stale';
   const busy = inFlight > 0 || intoRunning;
-  const nodeState = React.useMemo<BlokNodeState>(() => ({stale, busy, track}), [busy, stale, track]);
+  const nodeState = React.useMemo<BlokNodeState>(() => ({stale, busy, track, repeats: definition.repeats}), [busy, definition.repeats, stale, track]);
 
   if (status.status === 'pending' || status.status === 'failed') {
     // Inside a boundary its fallback or error shows; on its own a node shows

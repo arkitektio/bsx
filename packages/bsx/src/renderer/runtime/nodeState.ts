@@ -7,13 +7,15 @@ import * as React from 'react';
  * - `stale`: a value it shows is stale (its source stopped updating);
  * - `busy`: a task one of its callbacks started still runs (a promise the host
  *   returned, or a record its call writes says `running`): it does not
- *   dispatch again.
+ *   dispatch again, but for the callbacks in `repeats`.
  */
 export type BlokNodeState = {
   stale: boolean;
   busy: boolean;
   /** Follows a task a callback of this node started, until it settles. */
   track: (pending: Promise<unknown>) => void;
+  /** The callbacks its component says call again while an earlier call runs. */
+  repeats?: readonly string[];
 };
 
 export const IDLE_NODE: BlokNodeState = Object.freeze({stale: false, busy: false, track: () => undefined});

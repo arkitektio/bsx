@@ -440,7 +440,7 @@ const useTimedRun = (
 
 type CallbackRunner = {
   run: ((payload?: unknown) => void) | undefined;
-  /** Its call's task is running: the control will not dispatch again. */
+  /** Its call's task is running: the control will not dispatch again, unless its component `repeats` it. */
   busy: boolean;
   /** Why it cannot run now (an agent offline, the past), or undefined. */
   unavailable: string | undefined;
@@ -455,7 +455,8 @@ const TRAVEL_REASON = 'Viewing the past: actions are paused';
  *
  * The control is busy while the task its call started runs, so it cannot
  * double-dispatch: until every promise the host returned has settled, and
- * while the record the call writes (`into`) says it is running.
+ * while the record the call writes (`into`) says it is running. A callback its
+ * component declares in `repeats` calls each time all the same.
  */
 const useCallbackRunner = (handle: BlokPropHandle<z.ZodTypeAny> | undefined): CallbackRunner => {
   const store = useBlokRuntimeStoreApi();
@@ -500,6 +501,7 @@ const useCallbackRunner = (handle: BlokPropHandle<z.ZodTypeAny> | undefined): Ca
 
   const node = useBlokNodeState();
   const busy = inFlight > 0 || recordRunning || (command && node.busy);
+  const repeats = key !== undefined && (node.repeats?.includes(key) ?? false);
   const busyRef = React.useRef(busy);
   React.useEffect(() => {
     busyRef.current = busy;
@@ -511,8 +513,8 @@ const useCallbackRunner = (handle: BlokPropHandle<z.ZodTypeAny> | undefined): Ca
     }
 
     return (payload?: unknown) => {
-      // One run at a time: a busy control does not dispatch again.
-      if (command && busyRef.current) return;
+      // One run at a time: a busy control does not dispatch again, unless each event is its own.
+      if (command && !repeats && busyRef.current) return;
       const event = shapeEvent(component.component, key ?? '', payload);
       const eventScope: BlokScope = {
         ...scope,
@@ -535,7 +537,7 @@ const useCallbackRunner = (handle: BlokPropHandle<z.ZodTypeAny> | undefined): Ca
         result.value.then(settle, settle);
       }
     };
-  }, [actionCall, command, component, key, node, scope, store]);
+  }, [actionCall, command, component, key, node, repeats, scope, store]);
 
   const timing = React.useMemo(() => callbackTiming(component, key), [component, key]);
   const timed = useTimedRun(run, timing, component);
