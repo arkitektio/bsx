@@ -1,3 +1,10 @@
+# [7.11.0](https://github.com/arkitektio/bsx/compare/v7.10.0...v7.11.0) (2027-01-01)
+
+
+### Features
+
+* a component says which callbacks run while an earlier run goes on ([1d6d528](https://github.com/arkitektio/bsx/commit/1d6d528baaa44391489503b86f4a8cc7fbcc1380))
+
 # [7.10.0](https://github.com/arkitektio/bsx/compare/v7.9.0...v7.10.0) (2026-12-25)
 
 
